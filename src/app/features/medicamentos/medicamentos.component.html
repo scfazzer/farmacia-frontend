@@ -22,7 +22,26 @@
       <div class="toolbar-left">
         <div class="search-bar">
           <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input class="search-input" type="text" placeholder="Buscar medicamento..." [value]="searchTerm()" (input)="onSearch($event)">
+          <input id="med-search" class="search-input" type="text" placeholder="Buscar medicamento..." aria-label="Buscar medicamento" [value]="searchTerm()" (input)="onSearch($event)">
+        </div>
+        <div class="med-filtros">
+          <select #categoria class="form-control" aria-label="Categoría" (change)="categoriaFiltro.set(categoria.value); aplicarFiltros()">
+            <option value="">Todas las categorías</option>
+            @for (opcion of categorias(); track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+          <select #proveedor class="form-control" aria-label="Proveedor" (change)="proveedorFiltro.set(proveedor.value); aplicarFiltros()">
+            <option value="">Todos los proveedores</option>
+            @for (opcion of proveedores(); track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+          <select #receta class="form-control" aria-label="Requiere receta" (change)="recetaFiltro.set(receta.value); aplicarFiltros()">
+            <option value="">Con o sin receta</option>
+            <option value="true">Con receta</option>
+            <option value="false">Sin receta</option>
+          </select>
         </div>
       </div>
       <div class="toolbar-right">
@@ -151,45 +170,45 @@
         <form [formGroup]="form">
           <div class="form-grid" class="mb-14">
             <div class="form-group col-span-2">
-              <label class="form-label">Nombre *</label>
-              <input class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched" placeholder="Paracetamol 500mg">
+              <label class="form-label" for="med-nombre">Nombre *</label>
+              <input id="med-nombre" class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched" placeholder="Paracetamol 500mg">
               @if (f['nombre'].invalid && f['nombre'].touched) { <span class="form-error">Requerido</span> }
             </div>
             <div class="form-group">
-              <label class="form-label">Principio Activo *</label>
-              <input class="form-control" formControlName="principioActivo" placeholder="Paracetamol">
+              <label class="form-label" for="med-principio">Principio Activo *</label>
+              <input id="med-principio" class="form-control" formControlName="principioActivo" placeholder="Paracetamol">
             </div>
             <div class="form-group">
-              <label class="form-label">Presentación</label>
-              <input class="form-control" formControlName="presentacion" placeholder="Tabletas, Cápsulas...">
+              <label class="form-label" for="med-presentacion">Presentación</label>
+              <input id="med-presentacion" class="form-control" formControlName="presentacion" placeholder="Tabletas, Cápsulas...">
             </div>
             <div class="form-group">
-              <label class="form-label">Concentración</label>
-              <input class="form-control" formControlName="concentracion" placeholder="500mg">
+              <label class="form-label" for="med-concentracion">Concentración</label>
+              <input id="med-concentracion" class="form-control" formControlName="concentracion" placeholder="500mg">
             </div>
             <div class="form-group">
-              <label class="form-label">Fecha Vencimiento</label>
-              <input class="form-control" type="date" formControlName="fechaVencimiento">
+              <label class="form-label" for="med-vencimiento">Fecha Vencimiento</label>
+              <input id="med-vencimiento" class="form-control" type="date" formControlName="fechaVencimiento">
             </div>
             <div class="form-group">
-              <label class="form-label">Precio Venta (S/.) *</label>
-              <input class="form-control" type="number" step="0.01" formControlName="precioVenta">
+              <label class="form-label" for="med-precio-venta">Precio Venta (S/.) *</label>
+              <input id="med-precio-venta" class="form-control" type="number" step="0.01" formControlName="precioVenta">
             </div>
             <div class="form-group">
-              <label class="form-label">Precio Compra (S/.)</label>
-              <input class="form-control" type="number" step="0.01" formControlName="precioCompra">
+              <label class="form-label" for="med-precio-compra">Precio Compra (S/.)</label>
+              <input id="med-precio-compra" class="form-control" type="number" step="0.01" formControlName="precioCompra">
             </div>
             <div class="form-group">
-              <label class="form-label">Stock Actual *</label>
-              <input class="form-control" type="number" formControlName="stock">
+              <label class="form-label" for="med-stock">Stock Actual *</label>
+              <input id="med-stock" class="form-control" type="number" formControlName="stock">
             </div>
             <div class="form-group">
-              <label class="form-label">Stock Mínimo</label>
-              <input class="form-control" type="number" formControlName="stockMinimo">
+              <label class="form-label" for="med-stock-min">Stock Mínimo</label>
+              <input id="med-stock-min" class="form-control" type="number" formControlName="stockMinimo">
             </div>
             <div class="form-group">
-              <label class="form-label">Categoría *</label>
-              <select class="form-control filter-select" formControlName="categoriaId" style="padding:10px 14px">
+              <label class="form-label" for="med-categoria">Categoría *</label>
+              <select id="med-categoria" class="form-control filter-select" formControlName="categoriaId" style="padding:10px 14px">
                 <option value="">Seleccionar...</option>
                 @for (c of categorias(); track c.id) {
                   <option [value]="c.id">{{ c.nombre }}</option>
@@ -197,8 +216,8 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Proveedor *</label>
-              <select class="form-control filter-select" formControlName="proveedorId" style="padding:10px 14px">
+              <label class="form-label" for="med-proveedor">Proveedor *</label>
+              <select id="med-proveedor" class="form-control filter-select" formControlName="proveedorId" style="padding:10px 14px">
                 <option value="">Seleccionar...</option>
                 @for (p of proveedores(); track p.id) {
                   <option [value]="p.id">{{ p.nombre }}</option>

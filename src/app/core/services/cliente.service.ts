@@ -1,7 +1,15 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { from, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Api } from '../../api/api';
+import {
+  apiclientelist,
+  apiclientesearch,
+  apiclientegetbydni,
+  apiclientecreate,
+  apiclienteupdate,
+  apiclientetoggleestado
+} from '../../api/functions';
 
 export interface ClienteResponse {
   id: number; nombre: string; dni: string; telefono: string;
@@ -14,14 +22,26 @@ export interface ClienteRequest {
 
 @Injectable({ providedIn: 'root' })
 export class ClienteService {
-  private url = `${environment.apiUrl}/clientes`;
-  constructor(private http: HttpClient) {}
-  listar(): Observable<ClienteResponse[]> { return this.http.get<ClienteResponse[]>(this.url); }
-  buscar(nombre: string): Observable<ClienteResponse[]> { return this.http.get<ClienteResponse[]>(`${this.url}/buscar`, { params: { nombre } }); }
-  buscarPorDni(dni: string): Observable<ClienteResponse> { return this.http.get<ClienteResponse>(`${this.url}/dni/${dni}`); }
-  crear(req: ClienteRequest): Observable<ClienteResponse> { return this.http.post<ClienteResponse>(this.url, req); }
-  actualizar(id: number, req: ClienteRequest): Observable<ClienteResponse> { return this.http.put<ClienteResponse>(`${this.url}/${id}`, req); }
+  constructor(private api: Api) {}
+
+  listar(): Observable<ClienteResponse[]> {
+    return from(this.api.invoke(apiclientelist)).pipe(map(r => r as ClienteResponse[]));
+  }
+  buscar(nombre: string): Observable<ClienteResponse[]> {
+    return from(this.api.invoke(apiclientesearch, { nombre })).pipe(map(r => r as ClienteResponse[]));
+  }
+  buscarPorDni(dni: string): Observable<ClienteResponse> {
+    return from(this.api.invoke(apiclientegetbydni, { dni })).pipe(map(r => r as ClienteResponse));
+  }
+  crear(req: ClienteRequest): Observable<ClienteResponse> {
+    return from(this.api.invoke(apiclientecreate, { body: req })).pipe(map(r => r as ClienteResponse));
+  }
+  actualizar(id: number, req: ClienteRequest): Observable<ClienteResponse> {
+    return from(this.api.invoke(apiclienteupdate, { id: String(id), body: req })).pipe(map(r => r as ClienteResponse));
+  }
   cambiarEstado(id: number, activo: boolean): Observable<ClienteResponse> {
-    return this.http.patch<ClienteResponse>(`${this.url}/${id}/estado`, null, { params: { activo } });
+    return from(this.api.invoke(apiclientetoggleestado, { id: String(id), activo: String(activo) })).pipe(
+      map(r => r as ClienteResponse)
+    );
   }
 }

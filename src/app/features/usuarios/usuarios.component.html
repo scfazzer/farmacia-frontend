@@ -60,24 +60,24 @@
         <form [formGroup]="form">
           <div class="form-grid">
             <div class="form-group col-span-2">
-              <label class="form-label">Nombre Completo *</label>
-              <input class="form-control" formControlName="nombreCompleto" [class.is-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched">
+              <label class="form-label" for="usr-nombre">Nombre Completo *</label>
+              <input id="usr-nombre" class="form-control" formControlName="nombreCompleto" [class.is-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched">
             </div>
             <div class="form-group">
-              <label class="form-label">Username *</label>
-              <input class="form-control" formControlName="username" [class.is-invalid]="f['username'].invalid && f['username'].touched" [attr.disabled]="editingId() ? true : null">
+              <label class="form-label" for="usr-username">Username *</label>
+              <input id="usr-username" class="form-control" formControlName="username" [class.is-invalid]="f['username'].invalid && f['username'].touched" [attr.disabled]="editingId() ? true : null">
             </div>
             <div class="form-group">
-              <label class="form-label">Rol *</label>
-              <select class="form-control filter-select" formControlName="rol" style="padding:10px 14px">
+              <label class="form-label" for="usr-rol">Rol *</label>
+              <select id="usr-rol" class="form-control filter-select" formControlName="rol" style="padding:10px 14px">
                 <option value="ADMIN">ADMIN</option>
                 <option value="EMPLEADO">EMPLEADO</option>
               </select>
             </div>
             <div class="form-group col-span-2">
-              <label class="form-label">{{ editingId() ? 'Nueva Contraseña (dejar vacío para no cambiar)' : 'Contraseña *' }}</label>
+              <label class="form-label" for="usr-password">{{ editingId() ? 'Nueva Contraseña (dejar vacío para no cambiar)' : 'Contraseña *' }}</label>
               <div style="position:relative">
-                <input class="form-control" [type]="showPass() ? 'text' : 'password'" formControlName="password" [class.is-invalid]="f['password'].invalid && f['password'].touched" style="padding-right:40px">
+                <input id="usr-password" class="form-control" [type]="showPass() ? 'text' : 'password'" formControlName="password" [class.is-invalid]="f['password'].invalid && f['password'].touched" style="padding-right:40px">
                 <button type="button" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--gray-500);cursor:pointer" (click)="showPass.set(!showPass())">
                   <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
                 </button>

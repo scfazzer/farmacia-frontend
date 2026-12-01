@@ -33,7 +33,7 @@
 
   <div class="shell-main">
 
-    <!-- ══ TOPBAR: sesión, no navegación ══ -->
+    <!-- ══ TOPBAR ══ -->
     <header class="topbar">
       <button class="mobile-burger" (click)="mobileMenuOpen.set(!mobileMenuOpen())" aria-label="Abrir menú">
         @if (mobileMenuOpen()) {
@@ -45,18 +45,26 @@
 
       <div class="topbar-spacer"></div>
 
-      <div class="user-pill">
-        <div class="user-avatar">{{ auth.currentUser()?.nombreCompleto?.charAt(0) }}</div>
-        <div class="user-info">
-          <span class="user-name">{{ auth.currentUser()?.nombreCompleto }}</span>
-          <span class="user-role" [class.is-admin]="auth.isAdmin()">
-            {{ auth.currentUser()?.rol }}
-          </span>
+      <!-- Botón SSO / Estado de sesión -->
+      @if (displayUser(); as user) {
+        <div class="user-pill" [title]="user.isKeycloak ? 'Sesión autenticada vía Keycloak SSO' : 'Sesión local'">
+          <div class="user-avatar">{{ user.nombreCompleto.charAt(0) || 'U' }}</div>
+          <div class="user-info">
+            <span class="user-name">{{ user.nombreCompleto }}</span>
+            <span class="user-role" [class.is-admin]="user.rol === 'ADMIN'">
+              {{ user.rol }} @if (user.isKeycloak) { (SSO) }
+            </span>
+          </div>
         </div>
-      </div>
-      <button class="btn-logout" (click)="auth.logout()" title="Cerrar sesión" aria-label="Cerrar sesión">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h4a.75.75 0 000-1.5H4.5v-11h3.25a.75.75 0 000-1.5h-4zM12.53 9.25l-2.72-2.72a.75.75 0 011.06-1.06l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06l2.72-2.72H6.75a.75.75 0 010-1.5h5.78z" clip-rule="evenodd"/></svg>
-      </button>
+        <button class="btn-logout" (click)="handleLogout()" title="Cerrar sesión" aria-label="Cerrar sesión">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h4a.75.75 0 000-1.5H4.5v-11h3.25a.75.75 0 000-1.5h-4zM12.53 9.25l-2.72-2.72a.75.75 0 011.06-1.06l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06l2.72-2.72H6.75a.75.75 0 010-1.5h5.78z" clip-rule="evenodd"/></svg>
+        </button>
+      } @else {
+        <button class="btn-sso-login" (click)="handleLoginSSO()">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"/></svg>
+          Ingresar con Keycloak SSO
+        </button>
+      }
     </header>
 
     <!-- Menú móvil -->
@@ -69,10 +77,16 @@
             {{ item.label }}
           </a>
         }
-        <button class="mobile-logout" (click)="auth.logout()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h4a.75.75 0 000-1.5H4.5v-11h3.25a.75.75 0 000-1.5h-4zM12.53 9.25l-2.72-2.72a.75.75 0 011.06-1.06l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06l2.72-2.72H6.75a.75.75 0 010-1.5h5.78z" clip-rule="evenodd"/></svg>
-          Cerrar sesión
-        </button>
+        @if (displayUser()) {
+          <button class="mobile-logout" (click)="handleLogout()">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h4a.75.75 0 000-1.5H4.5v-11h3.25a.75.75 0 000-1.5h-4zM12.53 9.25l-2.72-2.72a.75.75 0 011.06-1.06l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06l2.72-2.72H6.75a.75.75 0 010-1.5h5.78z" clip-rule="evenodd"/></svg>
+            Cerrar sesión
+          </button>
+        } @else {
+          <button class="mobile-logout" (click)="handleLoginSSO()">
+            Ingresar con Keycloak
+          </button>
+        }
       </nav>
     }
 

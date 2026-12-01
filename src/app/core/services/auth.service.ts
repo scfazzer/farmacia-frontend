@@ -1,9 +1,9 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { tap } from 'rxjs/operators';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { tap, map } from 'rxjs/operators';
+import { from, Observable } from 'rxjs';
+import { Api } from '../../api/api';
+import { apiauthlogin } from '../../api/functions';
 import { AuthResponse, CurrentUser, LoginRequest } from '../models/auth.model';
 
 const TOKEN_KEY = 'fs_token';
@@ -12,18 +12,17 @@ const USER_KEY  = 'fs_user';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
-  private readonly apiUrl = `${environment.apiUrl}/auth`;
-
   // Señales reactivas (Angular 17+)
   private _user = signal<CurrentUser | null>(this.loadUser());
   readonly currentUser = this._user.asReadonly();
   readonly isLoggedIn  = computed(() => this._user() !== null);
   readonly isAdmin     = computed(() => this._user()?.rol === 'ADMIN');
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private api: Api, private router: Router) {}
 
   login(req: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, req).pipe(
+    return from(this.api.invoke(apiauthlogin, { body: req })).pipe(
+      map(res => res as unknown as AuthResponse),
       tap(res => {
         localStorage.setItem(TOKEN_KEY, res.token);
         const user: CurrentUser = {
@@ -41,7 +40,7 @@ export class AuthService {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     this._user.set(null);
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
   }
 
   getToken(): string | null {

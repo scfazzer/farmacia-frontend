@@ -1,7 +1,16 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { from, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Api } from '../../api/api';
+import {
+  apimedicamentolist,
+  apimedicamentosearch,
+  apimedicamentostockbajo,
+  apimedicamentoporvencer,
+  apimedicamentocreate,
+  apimedicamentoupdate,
+  apimedicamentodesactivar
+} from '../../api/functions';
 
 export interface MedicamentoResponse {
   id: number; nombre: string; principioActivo: string;
@@ -27,22 +36,46 @@ export interface MedicamentoRequest {
 
 @Injectable({ providedIn: 'root' })
 export class MedicamentoService {
-  private url = `${environment.apiUrl}/medicamentos`;
-  constructor(private http: HttpClient) {}
+  constructor(private api: Api) {}
 
   listar(pagina = 0, tamanio = 10): Observable<PageResponse<MedicamentoResponse>> {
-    const p = new HttpParams().set('pagina', pagina).set('tamanio', tamanio);
-    return this.http.get<PageResponse<MedicamentoResponse>>(this.url, { params: p });
+    return from(this.api.invoke(apimedicamentolist, { pagina: String(pagina), tamanio: String(tamanio) })).pipe(
+      map(r => r as PageResponse<MedicamentoResponse>)
+    );
   }
-  buscar(q: string, pagina = 0, tamanio = 10): Observable<PageResponse<MedicamentoResponse>> {
-    const p = new HttpParams().set('q', q).set('pagina', pagina).set('tamanio', tamanio);
-    return this.http.get<PageResponse<MedicamentoResponse>>(`${this.url}/buscar`, { params: p });
+  buscar(
+    q?: string,
+    pagina = 0,
+    tamanio = 10,
+    filtros: { categoriaId?: number; proveedorId?: number; requiereReceta?: boolean } = {},
+  ): Observable<PageResponse<MedicamentoResponse>> {
+    const { categoriaId, proveedorId, requiereReceta } = filtros;
+    return from(this.api.invoke(apimedicamentosearch, {
+      q,
+      categoriaId: categoriaId === undefined ? undefined : String(categoriaId),
+      proveedorId: proveedorId === undefined ? undefined : String(proveedorId),
+      requiereReceta: requiereReceta === undefined ? undefined : String(requiereReceta),
+      pagina: String(pagina),
+      tamanio: String(tamanio),
+    })).pipe(
+      map(r => r as PageResponse<MedicamentoResponse>)
+    );
   }
-  stockBajo(): Observable<MedicamentoResponse[]> { return this.http.get<MedicamentoResponse[]>(`${this.url}/stock-bajo`); }
+  stockBajo(): Observable<MedicamentoResponse[]> {
+    return from(this.api.invoke(apimedicamentostockbajo)).pipe(map(r => r as MedicamentoResponse[]));
+  }
   porVencer(dias = 30): Observable<MedicamentoResponse[]> {
-    return this.http.get<MedicamentoResponse[]>(`${this.url}/por-vencer`, { params: { dias } });
+    return from(this.api.invoke(apimedicamentoporvencer, { dias: String(dias) })).pipe(
+      map(r => r as MedicamentoResponse[])
+    );
   }
-  crear(req: MedicamentoRequest): Observable<MedicamentoResponse> { return this.http.post<MedicamentoResponse>(this.url, req); }
-  actualizar(id: number, req: MedicamentoRequest): Observable<MedicamentoResponse> { return this.http.put<MedicamentoResponse>(`${this.url}/${id}`, req); }
-  desactivar(id: number): Observable<any> { return this.http.delete(`${this.url}/${id}`); }
+  crear(req: MedicamentoRequest): Observable<MedicamentoResponse> {
+    return from(this.api.invoke(apimedicamentocreate, { body: req })).pipe(map(r => r as MedicamentoResponse));
+  }
+  actualizar(id: number, req: MedicamentoRequest): Observable<MedicamentoResponse> {
+    return from(this.api.invoke(apimedicamentoupdate, { id: String(id), body: req })).pipe(map(r => r as MedicamentoResponse));
+  }
+  desactivar(id: number): Observable<any> {
+    return from(this.api.invoke(apimedicamentodesactivar, { id: String(id) }));
+  }
 }

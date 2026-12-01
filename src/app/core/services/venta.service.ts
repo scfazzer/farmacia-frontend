@@ -1,7 +1,13 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { from, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Api } from '../../api/api';
+import {
+  apiventalist,
+  apiventagetbyid,
+  apiventaregistrar,
+  apiventaanular
+} from '../../api/functions';
 
 export interface DetalleVentaResponse {
   id: number; medicamentoId: number; medicamentoNombre: string;
@@ -21,10 +27,18 @@ export interface VentaRequest {
 
 @Injectable({ providedIn: 'root' })
 export class VentaService {
-  private url = `${environment.apiUrl}/ventas`;
-  constructor(private http: HttpClient) {}
-  listar(): Observable<VentaResponse[]> { return this.http.get<VentaResponse[]>(this.url); }
-  obtener(id: number): Observable<VentaResponse> { return this.http.get<VentaResponse>(`${this.url}/${id}`); }
-  registrar(req: VentaRequest): Observable<VentaResponse> { return this.http.post<VentaResponse>(this.url, req); }
-  anular(id: number): Observable<VentaResponse> { return this.http.patch<VentaResponse>(`${this.url}/${id}/anular`, {}); }
+  constructor(private api: Api) {}
+
+  listar(): Observable<VentaResponse[]> {
+    return from(this.api.invoke(apiventalist)).pipe(map(r => r as VentaResponse[]));
+  }
+  obtener(id: number): Observable<VentaResponse> {
+    return from(this.api.invoke(apiventagetbyid, { id: String(id) })).pipe(map(r => r as VentaResponse));
+  }
+  registrar(req: VentaRequest): Observable<VentaResponse> {
+    return from(this.api.invoke(apiventaregistrar, { body: req })).pipe(map(r => r as VentaResponse));
+  }
+  anular(id: number): Observable<VentaResponse> {
+    return from(this.api.invoke(apiventaanular, { id: String(id) })).pipe(map(r => r as VentaResponse));
+  }
 }

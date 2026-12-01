@@ -1,1 +1,11 @@
 
+.med-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.med-filtros select {
+  width: auto;
+  max-width: 100%;
+}

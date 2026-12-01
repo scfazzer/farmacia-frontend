@@ -1,27 +1,29 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { from, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Api } from '../../api/api';
+import {
+  apidashboardresumen,
+  apimedicamentostockbajo,
+  apimedicamentoporvencer
+} from '../../api/functions';
 import { DashboardData, MedicamentoResponse } from '../models/dashboard.model';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
-
-  private readonly apiUrl = environment.apiUrl;
-
-  constructor(private http: HttpClient) {}
+  constructor(private api: Api) {}
 
   getResumen(): Observable<DashboardData> {
-    return this.http.get<DashboardData>(`${this.apiUrl}/dashboard`);
+    return from(this.api.invoke(apidashboardresumen)).pipe(map(r => r as DashboardData));
   }
 
   getStockBajo(): Observable<MedicamentoResponse[]> {
-    return this.http.get<MedicamentoResponse[]>(`${this.apiUrl}/medicamentos/stock-bajo`);
+    return from(this.api.invoke(apimedicamentostockbajo)).pipe(map(r => r as MedicamentoResponse[]));
   }
 
   getPorVencer(dias: number = 30): Observable<MedicamentoResponse[]> {
-    return this.http.get<MedicamentoResponse[]>(
-      `${this.apiUrl}/medicamentos/por-vencer?dias=${dias}`
+    return from(this.api.invoke(apimedicamentoporvencer, { dias: String(dias) })).pipe(
+      map(r => r as MedicamentoResponse[])
     );
   }
 }

@@ -1,0 +1,101 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { MedicamentosComponent } from './medicamentos.component';
+import { MedicamentoService } from '../../core/services/medicamento.service';
+import { CategoriaService } from '../../core/services/categoria.service';
+import { ProveedorService } from '../../core/services/proveedor.service';
+
+const MED = {
+  id: 1, nombre: 'Paracetamol', principioActivo: 'Paracetamol', presentacion: 'Tab', concentracion: '500mg',
+  precioVenta: 5, precioCompra: 2, stock: 10, stockMinimo: 5, stockBajo: false, fechaVencimiento: '2027-01-01',
+  requiereReceta: false, activo: true, categoriaId: 1, categoriaNombre: 'Cat', proveedorId: 1, proveedorNombre: 'Prov',
+};
+
+describe('MedicamentosComponent', () => {
+  let component: MedicamentosComponent;
+  let fixture: ComponentFixture<MedicamentosComponent>;
+  let medMock: { listar: jest.Mock; buscar: jest.Mock; crear: jest.Mock; actualizar: jest.Mock; desactivar: jest.Mock };
+
+  beforeEach(async () => {
+    medMock = {
+      listar: jest.fn().mockReturnValue(of({ contenido: [MED], paginaActual: 0, totalPaginas: 2, totalElementos: 1, tamanioPagina: 10, esUltimaPagina: false })),
+      buscar: jest.fn().mockReturnValue(of({ contenido: [MED], paginaActual: 0, totalPaginas: 1, totalElementos: 1, tamanioPagina: 10, esUltimaPagina: true })),
+      crear: jest.fn().mockReturnValue(of(MED)),
+      actualizar: jest.fn().mockReturnValue(of(MED)),
+      desactivar: jest.fn().mockReturnValue(of({})),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [MedicamentosComponent],
+      providers: [
+        { provide: MedicamentoService, useValue: medMock },
+        { provide: CategoriaService, useValue: { listar: () => of([{ id: 1, nombre: 'Cat', descripcion: '' }]) } },
+        { provide: ProveedorService, useValue: { listar: () => of([{ id: 1, nombre: 'Prov', ruc: '20100000001', direccion: '', telefono: '', email: '', activo: true }]) } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(MedicamentosComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should load, paginate, search and compute stock helpers', () => {
+    expect(component.items().length).toBe(1);
+    component.ir(1);
+    expect(component.pagina()).toBe(1);
+    component.ir(-1);
+    expect(component.pages().length).toBe(2);
+
+    component.cargar('para');
+    expect(medMock.buscar).toHaveBeenCalled();
+
+    component.onSearch({ target: { value: 'para' } } as unknown as Event);
+    expect(component.searchTerm()).toBe('para');
+
+    expect(component.stockPct({ ...MED, stockMinimo: 0 })).toBe(100);
+    expect(component.stockClass({ ...MED, stock: 1, stockMinimo: 10 })).toBe('danger');
+    expect(component.stockClass({ ...MED, stock: 15, stockMinimo: 10 })).toBe('warn');
+    expect(component.stockClass({ ...MED, stock: 35, stockMinimo: 10 })).toBe('ok');
+    expect(component.diasVencer(new Date(Date.now() + 86400000).toISOString())).toBeGreaterThanOrEqual(1);
+  });
+
+  it('should create, edit, handle save errors and delete', () => {
+    component.openCreate();
+    component.form.patchValue({ nombre: 'Ibu', principioActivo: 'Ibu', precioVenta: 10, stock: 5, categoriaId: 1, proveedorId: 1 });
+    component.save();
+    expect(medMock.crear).toHaveBeenCalled();
+
+    component.openEdit(MED);
+    component.save();
+    expect(medMock.actualizar).toHaveBeenCalled();
+
+    medMock.actualizar.mockReturnValue(throwError(() => ({ error: { mensaje: 'Fallo' } })));
+    component.save();
+    expect(component.error()).toBe('Fallo');
+    component.closeModal();
+
+    component.confirmDelete(1);
+    expect(component.showConfirm()).toBe(true);
+    component.cancelDelete();
+    expect(component.showConfirm()).toBe(false);
+
+    component.confirmDelete(1);
+    component.doDelete();
+    expect(medMock.desactivar).toHaveBeenCalledWith(1);
+  });
+
+  it('combines selected filters and preserves them when paginating', () => {
+    medMock.buscar.mockReturnValue(of({ contenido: [MED], totalPaginas: 2, totalElementos: 11 }));
+    component.ir(1);
+    for (const [label, value] of [['Categoría', '1'], ['Proveedor', '1'], ['Requiere receta', 'false']]) {
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector(`select[aria-label="${label}"]`);
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    }
+    const filters = { categoriaId: 1, proveedorId: 1, requiereReceta: false };
+    expect(component.pagina()).toBe(0);
+    expect(medMock.buscar).toHaveBeenLastCalledWith(undefined, 0, 10, filters);
+    component.ir(1);
+    expect(medMock.buscar).toHaveBeenLastCalledWith(undefined, 1, 10, filters);
+  });
+});

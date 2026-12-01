@@ -1,0 +1,113 @@
+<div class="demo-container">
+  <div class="demo-header">
+    <div class="badge-tag">OIDC / OAuth2 + Spring Security</div>
+    <h2>Demostración y Validación de Seguridad Keycloak</h2>
+    <p class="subtitle">
+      Panel interactivo para auditar el token JWT, claims, roles de Realm y probar endpoints protegidos con
+      <code>&#64;PreAuthorize</code>.
+    </p>
+  </div>
+
+  <!-- Tarjeta de Estado de Sesión SSO -->
+  <div class="card session-card">
+    <div class="card-header">
+      <div class="header-left">
+        <span class="status-indicator" [class.is-online]="keycloakService.isAuthenticated()"></span>
+        <h3>Estado de Autenticación Keycloak</h3>
+      </div>
+      <div class="header-actions">
+        @if (keycloakService.isAuthenticated()) {
+          <button class="btn btn-secondary" (click)="refreshToken()" [disabled]="loading()">Refrescar Token</button>
+          <button class="btn btn-danger" (click)="logout()">Cerrar Sesión SSO</button>
+        } @else {
+          <button class="btn btn-primary" (click)="login()">Iniciar Sesión con Keycloak SSO</button>
+        }
+      </div>
+    </div>
+
+    <div class="card-body">
+      @if (keycloakService.isAuthenticated()) {
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="label">Usuario (preferred_username):</span>
+            <span class="value highlight">{{ keycloakService.getUsername() }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Nombre Completo:</span>
+            <span class="value">{{ keycloakService.getFullName() }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Email:</span>
+            <span class="value">{{ keycloakService.getUserEmail() || 'No asignado' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Roles Detectados:</span>
+            <div class="roles-pill-container">
+              @for (rol of keycloakService.getRoles(); track rol) {
+                <span class="role-pill" [class.admin-pill]="rol === 'ADMIN'" [class.empleado-pill]="rol === 'EMPLEADO'">
+                  ROLE_{{ rol }}
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="alert-box alert-warning">
+          <strong>No hay sesión activa de Keycloak.</strong> Inicia sesión con
+          <code>admin / admin123</code> (Rol ADMIN) o <code>empleado1 / empleado123</code> (Rol EMPLEADO)
+          para probar los endpoints protegidos.
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Pruebas de Endpoints del Backend -->
+  <div class="card tests-card">
+    <div class="card-header">
+      <h3>Prueba de Endpoints de Seguridad Backend (Spring Boot Resource Server)</h3>
+    </div>
+    <div class="card-body">
+      <div class="button-group">
+        <button class="btn btn-test btn-public" (click)="callEndpoint('public')" [disabled]="loading()">
+          <span class="method">GET</span> /api/demo/public
+          <small class="hint">Público (Sin token)</small>
+        </button>
+
+        <button class="btn btn-test btn-empleado" (click)="callEndpoint('empleado')" [disabled]="loading()">
+          <span class="method">GET</span> /api/demo/empleado
+          <small class="hint">hasAnyRole('EMPLEADO', 'ADMIN')</small>
+        </button>
+
+        <button class="btn btn-test btn-admin" (click)="callEndpoint('admin')" [disabled]="loading()">
+          <span class="method">GET</span> /api/demo/admin
+          <small class="hint">hasRole('ADMIN')</small>
+        </button>
+
+        <button class="btn btn-test btn-me" (click)="callEndpoint('me')" [disabled]="loading()">
+          <span class="method">GET</span> /api/demo/me
+          <small class="hint">SecurityContextHolder Claims</small>
+        </button>
+      </div>
+
+      <!-- Área de Respuesta de Prueba -->
+      <div class="response-panel">
+        <div class="panel-header">
+          <span>Respuesta HTTP del Backend:</span>
+          @if (testStatus() !== null) {
+            <span class="status-code" [class.status-200]="testStatus() === 200" [class.status-403]="testStatus() === 403 || testStatus() === 401">
+              Código HTTP {{ testStatus() }}
+            </span>
+          }
+        </div>
+
+        @if (loading()) {
+          <div class="loading-state">Ejecutando petición HTTP con Authorization Bearer...</div>
+        } @else if (testResponse()) {
+          <pre class="json-output"><code>{{ testResponse() | json }}</code></pre>
+        } @else {
+          <div class="empty-state">Haz clic en uno de los botones superiores para enviar una petición al Backend.</div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
