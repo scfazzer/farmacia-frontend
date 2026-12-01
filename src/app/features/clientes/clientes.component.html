@@ -18,7 +18,7 @@
       <div class="toolbar-left">
         <div class="search-bar">
           <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input class="search-input" type="text" placeholder="Buscar por nombre, DNI o email..." (input)="onSearch($event)">
+          <input id="cli-search" class="search-input" type="text" placeholder="Buscar por nombre, DNI o email..." aria-label="Buscar por nombre, DNI o email" (input)="onSearch($event)">
         </div>
       </div>
       <div class="toolbar-right">
@@ -101,29 +101,29 @@
         <form [formGroup]="form">
           <div class="form-grid">
             <div class="form-group col-span-2">
-              <label class="form-label">Nombre completo *</label>
-              <input class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched" placeholder="Juan Pérez Torres">
+              <label class="form-label" for="cli-nombre">Nombre completo *</label>
+              <input id="cli-nombre" class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched" placeholder="Juan Pérez Torres">
             </div>
             <div class="form-group">
-              <label class="form-label">DNI *</label>
-              <input class="form-control" formControlName="dni" [class.is-invalid]="f['dni'].invalid && f['dni'].touched" placeholder="12345678" maxlength="8">
+              <label class="form-label" for="cli-dni">DNI *</label>
+              <input id="cli-dni" class="form-control" formControlName="dni" [class.is-invalid]="f['dni'].invalid && f['dni'].touched" placeholder="12345678" maxlength="8">
               @if (f['dni'].errors?.['pattern'] && f['dni'].touched) { <span class="form-error">Debe tener exactamente 8 dígitos</span> }
             </div>
             <div class="form-group">
-              <label class="form-label">Teléfono</label>
-              <input class="form-control" formControlName="telefono" placeholder="987654321">
+              <label class="form-label" for="cli-telefono">Teléfono</label>
+              <input id="cli-telefono" class="form-control" formControlName="telefono" placeholder="987654321">
             </div>
             <div class="form-group col-span-2">
-              <label class="form-label">Email</label>
-              <input class="form-control" type="email" formControlName="email" [class.is-invalid]="f['email'].invalid && f['email'].touched">
+              <label class="form-label" for="cli-email">Email</label>
+              <input id="cli-email" class="form-control" type="email" formControlName="email" [class.is-invalid]="f['email'].invalid && f['email'].touched">
             </div>
             <div class="form-group col-span-2">
-              <label class="form-label">Dirección</label>
-              <input class="form-control" formControlName="direccion" placeholder="Jr. Los Pinos 123, Surco">
+              <label class="form-label" for="cli-direccion">Dirección</label>
+              <input id="cli-direccion" class="form-control" formControlName="direccion" placeholder="Jr. Los Pinos 123, Surco">
             </div>
             <div class="form-group">
-              <label class="form-label">Fecha de Nacimiento</label>
-              <input class="form-control" type="date" formControlName="fechaNacimiento">
+              <label class="form-label" for="cli-fecha-nac">Fecha de Nacimiento</label>
+              <input id="cli-fecha-nac" class="form-control" type="date" formControlName="fechaNacimiento">
             </div>
           </div>
         </form>

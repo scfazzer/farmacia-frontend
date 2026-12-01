@@ -33,9 +33,9 @@
       <div class="toolbar-left">
         <div class="search-bar">
           <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input class="search-input" type="text" placeholder="Buscar por cliente o N°..." (input)="onSearch($event)">
+          <input id="ventas-search" class="search-input" type="text" placeholder="Buscar por cliente o N°..." aria-label="Buscar por cliente o número de venta" (input)="onSearch($event)">
         </div>
-        <select class="filter-select" (change)="onFilterEstado($event)">
+        <select id="ventas-filter-estado" class="filter-select" aria-label="Filtrar por estado" (change)="onFilterEstado($event)">
           <option value="">Todos los estados</option>
           <option value="COMPLETADA">Completadas</option>
           <option value="ANULADA">Anuladas</option>
@@ -117,8 +117,8 @@
         <form [formGroup]="form">
           <div class="form-grid" class="mb-20">
             <div class="form-group">
-              <label class="form-label">Cliente (opcional)</label>
-              <select class="form-control filter-select" formControlName="clienteId" style="padding:10px 14px">
+              <label class="form-label" for="venta-cliente">Cliente (opcional)</label>
+              <select id="venta-cliente" class="form-control filter-select" formControlName="clienteId" style="padding:10px 14px">
                 <option [value]="null">Cliente ocasional (sin registro)</option>
                 @for (c of clientes(); track c.id) {
                   <option [value]="c.id">{{ c.nombre }} — {{ c.dni }}</option>
@@ -126,8 +126,8 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Observación</label>
-              <input class="form-control" formControlName="observacion" placeholder="Notas opcionales...">
+              <label class="form-label" for="venta-observacion">Observación</label>
+              <input id="venta-observacion" class="form-control" formControlName="observacion" placeholder="Notas opcionales...">
             </div>
           </div>
 
@@ -140,15 +140,15 @@
             @for (ctrl of detallesArray.controls; track ctrl; let i = $index) {
               <div [formGroup]="$any(ctrl)" class="detalle-row">
                 <div class="form-group mb-0">
-                  <label class="form-label">Medicamento *</label>
+                  <span class="form-label">Medicamento *</span>
                   <app-medicamento-combobox
                     [medicamentos]="medicamentos()"
                     formControlName="medicamentoId"
                   />
                 </div>
                 <div class="form-group mb-0">
-                  <label class="form-label">Cantidad</label>
-                  <input class="form-control" type="number" min="1" formControlName="cantidad">
+                  <label class="form-label" [for]="'venta-cantidad-' + i">Cantidad</label>
+                  <input [id]="'venta-cantidad-' + i" class="form-control" type="number" min="1" formControlName="cantidad">
                 </div>
                 <button type="button" class="btn btn-ghost btn-icon text-danger mb-0 detalle-remove" (click)="quitarDetalle(i)">
                   <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>

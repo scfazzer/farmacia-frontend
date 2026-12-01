@@ -1,19 +1,33 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { from, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Api } from '../../api/api';
+import {
+  apiusuariolist,
+  apiusuariocreate,
+  apiusuarioupdate,
+  apiusuariotoggleestado
+} from '../../api/functions';
 
 export interface UsuarioResponse { id: number; username: string; nombreCompleto: string; rol: string; activo: boolean; }
 export interface UsuarioRequest { username: string; password?: string; nombreCompleto: string; rol: string; }
 
 @Injectable({ providedIn: 'root' })
 export class UsuarioService {
-  private url = `${environment.apiUrl}/usuarios`;
-  constructor(private http: HttpClient) {}
-  listar(): Observable<UsuarioResponse[]> { return this.http.get<UsuarioResponse[]>(this.url); }
-  crear(req: UsuarioRequest): Observable<UsuarioResponse> { return this.http.post<UsuarioResponse>(this.url, req); }
-  actualizar(id: number, req: UsuarioRequest): Observable<UsuarioResponse> { return this.http.put<UsuarioResponse>(`${this.url}/${id}`, req); }
+  constructor(private api: Api) {}
+
+  listar(): Observable<UsuarioResponse[]> {
+    return from(this.api.invoke(apiusuariolist)).pipe(map(r => r as UsuarioResponse[]));
+  }
+  crear(req: UsuarioRequest): Observable<UsuarioResponse> {
+    return from(this.api.invoke(apiusuariocreate, { body: req })).pipe(map(r => r as UsuarioResponse));
+  }
+  actualizar(id: number, req: UsuarioRequest): Observable<UsuarioResponse> {
+    return from(this.api.invoke(apiusuarioupdate, { id: String(id), body: req })).pipe(map(r => r as UsuarioResponse));
+  }
   cambiarEstado(id: number, activo: boolean): Observable<UsuarioResponse> {
-    return this.http.patch<UsuarioResponse>(`${this.url}/${id}/estado`, null, { params: { activo } });
+    return from(this.api.invoke(apiusuariotoggleestado, { id: String(id), activo: String(activo) })).pipe(
+      map(r => r as UsuarioResponse)
+    );
   }
 }

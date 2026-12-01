@@ -1,10 +1,11 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MedicamentoService, MedicamentoResponse, MedicamentoRequest } from '../../core/services/medicamento.service';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
-import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { debounceTime, Subject, Subscription } from 'rxjs';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
 @Component({
@@ -24,7 +25,12 @@ export class MedicamentosComponent implements OnInit {
   error = signal(''); success = signal('');
   pagina = signal(0); total = signal(0); totalPag = signal(0);
   tamanio = 10; searchTerm = signal('');
-  private search$ = new Subject<string>();
+  categoriaFiltro = signal('');
+  proveedorFiltro = signal('');
+  recetaFiltro = signal('');
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly search$ = new Subject<void>();
+  private carga?: Subscription;
   form!: FormGroup;
 
   constructor(private svc: MedicamentoService, private catSvc: CategoriaService,
@@ -46,19 +52,38 @@ export class MedicamentosComponent implements OnInit {
     this.cargar();
     this.catSvc.listar().subscribe(c => this.categorias.set(c));
     this.provSvc.listar().subscribe(p => this.proveedores.set(p));
-    this.search$.pipe(debounceTime(350), distinctUntilChanged()).subscribe(q => { this.pagina.set(0); this.cargar(q); });
+    this.search$.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.aplicarFiltros());
   }
 
-  cargar(q?: string): void {
+  cargar(q = this.searchTerm()): void {
+    this.carga?.unsubscribe();
     this.loading.set(true);
-    const obs = q ? this.svc.buscar(q, this.pagina(), this.tamanio) : this.svc.listar(this.pagina(), this.tamanio);
-    obs.subscribe({
+    const categoria = this.categoriaFiltro();
+    const proveedor = this.proveedorFiltro();
+    const receta = this.recetaFiltro();
+    const obs = q || categoria || proveedor || receta
+      ? this.svc.buscar(q || undefined, this.pagina(), this.tamanio, {
+          categoriaId: categoria ? Number(categoria) : undefined,
+          proveedorId: proveedor ? Number(proveedor) : undefined,
+          requiereReceta: receta ? receta === 'true' : undefined,
+        })
+      : this.svc.listar(this.pagina(), this.tamanio);
+    this.carga = obs.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => { this.items.set(r.contenido); this.total.set(r.totalElementos); this.totalPag.set(r.totalPaginas); this.loading.set(false); },
       error: () => { this.error.set('Error al cargar.'); this.loading.set(false); }
     });
   }
 
-  onSearch(e: Event): void { const v = (e.target as HTMLInputElement).value; this.searchTerm.set(v); this.search$.next(v); }
+  onSearch(e: Event): void {
+    this.searchTerm.set((e.target as HTMLInputElement).value);
+    this.search$.next();
+  }
+
+  aplicarFiltros(): void {
+    this.pagina.set(0);
+    this.cargar();
+  }
   openCreate(): void { this.editingId.set(null); this.form.reset({ stock: 0, stockMinimo: 5, requiereReceta: false }); this.error.set(''); this.showModal.set(true); }
   openEdit(m: MedicamentoResponse): void { this.editingId.set(m.id); this.form.patchValue({ ...m }); this.error.set(''); this.showModal.set(true); }
   closeModal(): void { this.showModal.set(false); }

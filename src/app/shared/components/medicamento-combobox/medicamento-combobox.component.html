@@ -5,10 +5,12 @@
     </svg>
     <input
       #inputEl
+      id="medicamento-combobox-input"
       type="text"
       class="form-control combobox-input"
       [class.has-selection]="selectedMed() && !open()"
       [placeholder]="placeholder()"
+      [attr.aria-label]="placeholder()"
       [disabled]="disabled()"
       [value]="query()"
       (focus)="onFocus()"

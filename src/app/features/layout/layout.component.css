@@ -9,7 +9,7 @@
 :root {
   --sidebar-w:            248px;
   --sidebar-w-collapsed:  72px;
-  --topbar-h:             56px;
+  --topbar-h:             68px;
 }
 
 .app-shell {
@@ -36,7 +36,7 @@
 .sidebar-brand {
   height: var(--topbar-h);
   display: flex; align-items: center;
-  padding: 0 16px;
+  padding: 12px 20px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--gray-100);
 }
@@ -122,8 +122,8 @@
   height: var(--topbar-h);
   flex-shrink: 0;
   display: flex; align-items: center;
-  gap: 12px;
-  padding: 0 24px;
+  gap: 16px;
+  padding: 10px 28px;
   background: var(--white);
   border-bottom: 1px solid var(--gray-200);
   position: sticky; top: 0; z-index: 90;
@@ -153,6 +153,26 @@
   cursor: pointer; border: none; transition: background-color .15s ease, color .15s ease;
 }
 .btn-logout:hover { background: var(--danger-light); color: var(--danger); }
+
+.btn-sso-login {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+  transition: all 0.15s ease;
+}
+.btn-sso-login:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
 
 /* Mobile burger — oculto en desktop, el sidebar reemplaza su función */
 .mobile-burger {

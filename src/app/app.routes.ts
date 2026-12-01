@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
+import { keycloakAuthGuard } from './core/guards/keycloak-auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -10,7 +10,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./features/layout/layout.component').then(m => m.LayoutComponent),
-    canActivate: [authGuard],
+    canActivate: [keycloakAuthGuard],
     children: [
       { path: 'dashboard',    loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
       { path: 'medicamentos', loadComponent: () => import('./features/medicamentos/medicamentos.component').then(m => m.MedicamentosComponent) },
@@ -18,7 +18,15 @@ export const routes: Routes = [
       { path: 'ventas',       loadComponent: () => import('./features/ventas/ventas.component').then(m => m.VentasComponent) },
       { path: 'categorias',   loadComponent: () => import('./features/categorias/categorias.component').then(m => m.CategoriasComponent) },
       { path: 'proveedores',  loadComponent: () => import('./features/proveedores/proveedores.component').then(m => m.ProveedoresComponent) },
-      { path: 'usuarios',     loadComponent: () => import('./features/usuarios/usuarios.component').then(m => m.UsuariosComponent) },
+      {
+        path: 'usuarios',
+        loadComponent: () => import('./features/usuarios/usuarios.component').then(m => m.UsuariosComponent),
+        data: { roles: ['ADMIN'] }
+      },
+      {
+        path: 'security-demo',
+        loadComponent: () => import('./features/security-demo/security-demo.component').then(m => m.SecurityDemoComponent)
+      }
     ]
   },
   { path: '**', redirectTo: 'dashboard' }

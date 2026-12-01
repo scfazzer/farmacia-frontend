@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -11,7 +11,7 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   form: FormGroup;
   loading  = signal(false);
   error    = signal('');
@@ -22,13 +22,17 @@ export class LoginComponent {
     private auth:    AuthService,
     private router:  Router
   ) {
-    // Si ya está autenticado, redirigir al dashboard
-    if (this.auth.isLoggedIn()) this.router.navigate(['/dashboard']);
-
     this.form = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3)]],
       password: ['', [Validators.required, Validators.minLength(6)]]
     });
+  }
+
+  ngOnInit(): void {
+    // Si ya está autenticado, redirigir al dashboard
+    if (this.auth.isLoggedIn()) {
+      void this.router.navigate(['/dashboard']);
+    }
   }
 
   get f() { return this.form.controls; }

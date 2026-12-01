@@ -1,7 +1,8 @@
-import { Component, signal, HostListener, computed } from "@angular/core";
+import { Component, signal, HostListener, computed, inject } from "@angular/core";
 import { RouterOutlet, RouterLink, RouterLinkActive } from "@angular/router";
 import { CommonModule } from "@angular/common";
 import { AuthService } from "../../core/services/auth.service";
+import { KeycloakService } from "../../core/services/keycloak.service";
 import { NavIconComponent, NavIconName } from "../../shared/components/nav-icon/nav-icon.component";
 
 interface NavItem {
@@ -34,19 +35,12 @@ function readStoredCollapsed(): boolean {
   styleUrls: ["./layout.component.css"]
 })
 export class LayoutComponent {
-  mobileMenuOpen = signal(false);
+  readonly auth = inject(AuthService);
+  readonly keycloak = inject(KeycloakService);
 
-  // Colapsado en desktop (icon-rail). Persiste entre sesiones porque es una
-  // preferencia de espacio de trabajo, no un estado de navegación transitorio.
+  mobileMenuOpen = signal(false);
   collapsed = signal(readStoredCollapsed());
 
-  /**
-   * Navegación agrupada por dominio funcional real, no como lista plana.
-   * Un farmacéutico piensa en "lo que vendo/atiendo hoy" (Operación) vs.
-   * "lo que mantengo en el tiempo" (Inventario) vs. "quién administra esto"
-   * (Administración) — la agrupación sigue ese modelo mental, no el orden
-   * de creación de las pantallas.
-   */
   readonly navGroups: NavGroup[] = [
     {
       label: "Operación",
@@ -65,27 +59,50 @@ export class LayoutComponent {
       ]
     },
     {
-      label: "Administración",
+      label: "Administración & Seguridad",
       items: [
-        { icon: "shield", label: "Usuarios", route: "/usuarios", adminOnly: true },
+        { icon: "users", label: "Usuarios", route: "/usuarios", adminOnly: true },
+        { icon: "shield", label: "Seguridad Keycloak", route: "/security-demo" },
       ]
     }
   ];
 
-  constructor(readonly auth: AuthService) {}
+  isKeycloakUser = computed(() => this.keycloak.isAuthenticated());
+
+  displayUser = computed(() => {
+    if (this.keycloak.isAuthenticated()) {
+      const kcUser = this.keycloak.currentUser();
+      return {
+        username: kcUser?.username || this.keycloak.getUsername(),
+        nombreCompleto: kcUser?.fullName || this.keycloak.getFullName() || 'Usuario Keycloak',
+        rol: this.keycloak.isAdmin() ? 'ADMIN' : (this.keycloak.isEmpleado() ? 'EMPLEADO' : 'USER'),
+        isKeycloak: true
+      };
+    }
+    const localUser = this.auth.currentUser();
+    if (localUser) {
+      return {
+        username: localUser.username,
+        nombreCompleto: localUser.nombreCompleto,
+        rol: localUser.rol,
+        isKeycloak: false
+      };
+    }
+    return null;
+  });
+
+  isAdmin = computed(() => this.keycloak.isAdmin() || this.auth.isAdmin());
 
   visibleGroups = computed(() => {
-    const isAdmin = this.auth.isAdmin();
+    const admin = this.isAdmin();
     return this.navGroups
       .map(group => ({
         ...group,
-        items: group.items.filter(item => !item.adminOnly || isAdmin)
+        items: group.items.filter(item => !item.adminOnly || admin)
       }))
       .filter(group => group.items.length > 0);
   });
 
-  // Lista plana usada por el menú móvil (sin agrupación: en pantallas
-  // pequeñas priorizamos escaneo rápido sobre taxonomía).
   visibleNavFlat = computed(() => this.visibleGroups().flatMap(g => g.items));
 
   toggleCollapsed() {
@@ -93,9 +110,19 @@ export class LayoutComponent {
     this.collapsed.set(next);
     try {
       localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-    } catch {
-      // localStorage no disponible (modo privado, SSR, etc.) — no es crítico.
+    } catch {}
+  }
+
+  handleLogout() {
+    if (this.keycloak.isAuthenticated()) {
+      void this.keycloak.logout();
+    } else {
+      this.auth.logout();
     }
+  }
+
+  handleLoginSSO() {
+    void this.keycloak.login();
   }
 
   @HostListener("document:keydown.escape")
