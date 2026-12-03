@@ -36,6 +36,10 @@ export class KeycloakService {
   }
 
   async init(): Promise<boolean> {
+    if (!environment.keycloak.enabled) {
+      this._isInitialized.set(true);
+      return false;
+    }
     try {
       const options: KeycloakInitOptions = {
         onLoad: 'check-sso',
