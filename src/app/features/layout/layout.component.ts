@@ -3,6 +3,7 @@ import { RouterOutlet, RouterLink, RouterLinkActive } from "@angular/router";
 import { CommonModule } from "@angular/common";
 import { AuthService } from "../../core/services/auth.service";
 import { KeycloakService } from "../../core/services/keycloak.service";
+import { environment } from "../../../environments/environment";
 import { NavIconComponent, NavIconName } from "../../shared/components/nav-icon/nav-icon.component";
 
 interface NavItem {
@@ -37,6 +38,7 @@ function readStoredCollapsed(): boolean {
 export class LayoutComponent {
   readonly auth = inject(AuthService);
   readonly keycloak = inject(KeycloakService);
+  readonly keycloakEnabled = environment.keycloak.enabled;
 
   mobileMenuOpen = signal(false);
   collapsed = signal(readStoredCollapsed());
@@ -98,7 +100,9 @@ export class LayoutComponent {
     return this.navGroups
       .map(group => ({
         ...group,
-        items: group.items.filter(item => !item.adminOnly || admin)
+        items: group.items.filter(item =>
+          (!item.adminOnly || admin) && (this.keycloakEnabled || item.route !== '/security-demo')
+        )
       }))
       .filter(group => group.items.length > 0);
   });

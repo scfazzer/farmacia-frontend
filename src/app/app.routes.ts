@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { keycloakAuthGuard } from './core/guards/keycloak-auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -10,7 +12,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./features/layout/layout.component').then(m => m.LayoutComponent),
-    canActivate: [keycloakAuthGuard],
+    canActivate: [environment.keycloak.enabled ? keycloakAuthGuard : authGuard],
     children: [
       { path: 'dashboard',    loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
       { path: 'medicamentos', loadComponent: () => import('./features/medicamentos/medicamentos.component').then(m => m.MedicamentosComponent) },
@@ -20,11 +22,13 @@ export const routes: Routes = [
       { path: 'proveedores',  loadComponent: () => import('./features/proveedores/proveedores.component').then(m => m.ProveedoresComponent) },
       {
         path: 'usuarios',
+        canActivate: environment.keycloak.enabled ? [] : [adminGuard],
         loadComponent: () => import('./features/usuarios/usuarios.component').then(m => m.UsuariosComponent),
         data: { roles: ['ADMIN'] }
       },
       {
         path: 'security-demo',
+        canMatch: [() => environment.keycloak.enabled],
         loadComponent: () => import('./features/security-demo/security-demo.component').then(m => m.SecurityDemoComponent)
       }
     ]
