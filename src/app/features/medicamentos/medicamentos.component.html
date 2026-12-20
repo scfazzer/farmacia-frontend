@@ -17,10 +17,24 @@
     </div>
   </header>
 
+  <div class="inventory-overview" role="group" aria-label="Vistas del inventario">
+    @for (opcion of vistas; track opcion.id) {
+      <button type="button" class="card inventory-view" [attr.data-vista]="opcion.id"
+        [attr.aria-pressed]="vista() === opcion.id" (click)="seleccionarVista(opcion.id)">
+        <span class="inventory-view-icon"><lucide-icon [img]="opcion.icono" [size]="20" aria-hidden="true" /></span>
+        <span class="inventory-view-text">
+          <span class="inventory-view-title">{{ opcion.nombre }}</span>
+          <strong>{{ indicadores()?.[opcion.id] ?? '—' }}</strong>
+          <span class="inventory-meta">{{ opcion.detalle }}</span>
+        </span>
+      </button>
+    }
+  </div>
+
   <section class="card inventory-card" aria-labelledby="inventario-titulo">
     <div class="inventory-toolbar">
       <div class="inventory-heading">
-        <h2 id="inventario-titulo">Inventario farmacéutico</h2>
+        <h2 id="inventario-titulo">{{ vista() === 'stock-bajo' ? 'Medicamentos con stock bajo' : vista() === 'por-vencer' ? 'Medicamentos por vencer' : 'Inventario farmacéutico' }}</h2>
         @if (!loading() && !loadError()) {
           <p role="status">{{ total() }} {{ total() === 1 ? 'medicamento' : 'medicamentos' }}</p>
         }
@@ -96,7 +110,7 @@
     } @else if (loadError()) {
       <div class="inventory-feedback">
         <p class="empty-title" role="alert">No se pudo cargar el inventario</p>
-        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
+        <button type="button" class="btn btn-secondary" (click)="cargar(); cargarIndicadores()">Reintentar</button>
       </div>
     } @else if (sortedItems().length === 0) {
       <div class="inventory-feedback">

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { VentasComponent } from './ventas.component';
 import { VentaService } from '../../core/services/venta.service';
 import { MedicamentoService } from '../../core/services/medicamento.service';
@@ -22,8 +23,10 @@ describe('VentasComponent', () => {
   let component: VentasComponent;
   let fixture: ComponentFixture<VentasComponent>;
   let ventaMock: { listar: jest.Mock; registrar: jest.Mock; anular: jest.Mock };
+  let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
+    queryParams = new BehaviorSubject(convertToParamMap({}));
     ventaMock = {
       listar: jest.fn().mockReturnValue(of([VENTA])),
       registrar: jest.fn().mockReturnValue(of(VENTA)),
@@ -33,6 +36,8 @@ describe('VentasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [VentasComponent],
       providers: [
+        { provide: ActivatedRoute, useValue: { queryParamMap: queryParams } },
+        { provide: Router, useValue: { navigate: jest.fn().mockResolvedValue(true) } },
         { provide: VentaService, useValue: ventaMock },
         { provide: MedicamentoService, useValue: { listar: () => of({ contenido: [MED] }) } },
         { provide: ClienteService, useValue: { listar: () => of([{ id: 1, nombre: 'Juan', dni: '12345678', telefono: '', email: '', direccion: '', fechaNacimiento: '', activo: true }]) } },
@@ -68,7 +73,7 @@ describe('VentasComponent', () => {
       component.irPagina(1);
       expect(component.ventasVisibles()).toHaveLength(4);
 
-      component.cambiarPeriodo('semana');
+      queryParams.next(convertToParamMap({ periodo: 'semana' }));
       expect(component.pagina()).toBe(0);
       expect(component.filtered()).toHaveLength(12);
       expect(component.resumenVentas()).toEqual({ importe: 110, cantidad: 11, promedio: 10 });
@@ -77,12 +82,15 @@ describe('VentasComponent', () => {
       component.setEstadoFiltro('ANULADA');
       expect(component.resumenVentas()).toEqual({ importe: 0, cantidad: 0, promedio: null });
       component.setEstadoFiltro('');
-      component.cambiarPeriodo('hoy');
+      queryParams.next(convertToParamMap({ periodo: 'hoy' }));
       expect(component.filtered()).toHaveLength(11);
-      component.cambiarPeriodo('mes');
+      queryParams.next(convertToParamMap({ periodo: 'mes' }));
       expect(component.filtered()).toHaveLength(13);
       component.limpiarFiltros();
       expect(component.filtered()).toHaveLength(14);
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([], expect.objectContaining({
+        queryParams: { periodo: null },
+      }));
     } finally {
       jest.useRealTimers();
     }

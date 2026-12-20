@@ -1,20 +1,21 @@
 import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
-import { Archive, Download, FileText, LucideAngularModule, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-angular';
+import { Archive, CalendarClock, Download, FileText, LucideAngularModule, Package, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
-import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
+import { DIAS_ALERTA_VENCIMIENTO, MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
-import { debounceTime, Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, forkJoin, map, of, Subject, Subscription } from 'rxjs';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
 export type MedSortKey = 'nombre' | 'stock' | 'precioVenta' | 'fechaVencimiento';
+type VistaInventario = 'todos' | 'stock-bajo' | 'por-vencer';
 
 @Component({
   selector: 'app-medicamentos',
@@ -32,6 +33,13 @@ export class MedicamentosComponent implements OnInit {
   readonly Search = Search;
   readonly TriangleAlert = TriangleAlert;
   readonly X = X;
+  readonly vistas = [
+    { id: 'todos', nombre: 'Catálogo activo', detalle: 'Todos los medicamentos', icono: Package },
+    { id: 'stock-bajo', nombre: 'Stock bajo', detalle: 'En el mínimo o por debajo', icono: TriangleAlert },
+    { id: 'por-vencer', nombre: 'Por vencer', detalle: `Próximos ${DIAS_ALERTA_VENCIMIENTO} días`, icono: CalendarClock },
+  ] as const;
+  readonly vista = signal<VistaInventario>('todos');
+  readonly indicadores = signal<Record<VistaInventario, number | null> | null>(null);
   readonly sortableColumns: readonly { key: MedSortKey; label: string }[] = [
     { key: 'nombre', label: 'Medicamento' },
     { key: 'stock', label: 'Existencias' },
@@ -52,7 +60,7 @@ export class MedicamentosComponent implements OnInit {
   categoriaFiltro = signal('');
   proveedorFiltro = signal('');
   recetaFiltro = signal('');
-  hasFilters = computed(() => !!(this.searchTerm().trim() || this.categoriaFiltro() || this.proveedorFiltro() || this.recetaFiltro()));
+  hasFilters = computed(() => this.vista() !== 'todos' || !!(this.searchTerm().trim() || this.categoriaFiltro() || this.proveedorFiltro() || this.recetaFiltro()));
   medicamentoPorDesactivar = computed(() => this.items().find(m => m.id === this.deletingId()));
   sortKey = signal<MedSortKey | null>(null);
   sortDir = signal<'asc' | 'desc'>('asc');
@@ -72,9 +80,9 @@ export class MedicamentosComponent implements OnInit {
   sortedItems = computed(() => {
     const key = this.sortKey();
     const full = this.allItemsForSort();
-    if (key && full) {
+    if (full) {
       const dir = this.sortDir() === 'asc' ? 1 : -1;
-      const ordered = this.sortList(full, key, dir);
+      const ordered = key ? this.sortList(full, key, dir) : full;
       const start = this.pagina() * this.tamanio;
       return ordered.slice(start, start + this.tamanio);
     }
@@ -100,6 +108,7 @@ export class MedicamentosComponent implements OnInit {
     this.sortKey.set(key);
     this.sortDir.set(direction);
     this.pagina.set(0);
+    if (this.vista() !== 'todos' && this.allItemsForSort()) return;
     if (!key || this.loading() || (!this.allItemsForSort() &&
       (!wasOnFirstPage || (this.totalPag() > 1 && this.total() > this.items().length)))) {
       this.cargar(this.searchTerm());
@@ -143,9 +152,11 @@ export class MedicamentosComponent implements OnInit {
   }
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
   private readonly cache = inject(CatalogoCacheService);
   private readonly search$ = new Subject<void>();
   private carga?: Subscription;
+  private cargaIndicadores?: Subscription;
   form!: FormGroup;
 
   constructor(private svc: MedicamentoService, private catSvc: CategoriaService,
@@ -173,7 +184,14 @@ export class MedicamentosComponent implements OnInit {
     if (/^[1-9]\d*$/.test(initialCategory) && Number.isSafeInteger(Number(initialCategory))) {
       this.categoriaFiltro.set(initialCategory);
     }
+    const vistaInicial = this.route?.snapshot.queryParamMap.get('vista');
+    if (vistaInicial === 'stock-bajo' || vistaInicial === 'por-vencer') this.vista.set(vistaInicial);
     this.cargar();
+    this.cargarIndicadores();
+    this.route?.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const vista = params.get('vista');
+      this.seleccionarVista(vista === 'stock-bajo' || vista === 'por-vencer' ? vista : 'todos', false);
+    });
     this.cache.getCategorias().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(c => this.categorias.set(c));
     this.cache.getProveedores().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.proveedores.set(p));
     this.search$.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef))
@@ -188,6 +206,32 @@ export class MedicamentosComponent implements OnInit {
     const categoria = this.categoriaFiltro();
     const proveedor = this.proveedorFiltro();
     const receta = this.recetaFiltro();
+    const vista = this.vista();
+    if (vista !== 'todos') {
+      const alertas = vista === 'stock-bajo' ? this.svc.stockBajo() : this.svc.porVencer(DIAS_ALERTA_VENCIMIENTO);
+      this.carga = alertas.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: medicamentos => {
+          const texto = q.toLocaleLowerCase('es-PE');
+          const filtrados = medicamentos.filter(m =>
+            (!texto || m.nombre.toLocaleLowerCase('es-PE').includes(texto) ||
+              (m.principioActivo ?? '').toLocaleLowerCase('es-PE').includes(texto)) &&
+            (!categoria || m.categoriaId === Number(categoria)) &&
+            (!proveedor || m.proveedorId === Number(proveedor)) &&
+            (!receta || m.requiereReceta === (receta === 'true'))
+          );
+          const ordenados = this.sortList(filtrados, vista === 'stock-bajo' ? 'stock' : 'fechaVencimiento', 1);
+          const paginas = Math.ceil(ordenados.length / this.tamanio);
+          this.pagina.update(pagina => Math.min(pagina, Math.max(0, paginas - 1)));
+          this.allItemsForSort.set(ordenados);
+          this.items.set(ordenados);
+          this.total.set(ordenados.length);
+          this.totalPag.set(paginas);
+          this.loading.set(false);
+        },
+        error: () => { this.loadError.set(true); this.loading.set(false); }
+      });
+      return;
+    }
     const sortActive = !!this.sortKey();
     const fetchPage = sortActive ? 0 : this.pagina();
     const fetchSize = sortActive ? 1000 : this.tamanio;
@@ -217,6 +261,35 @@ export class MedicamentosComponent implements OnInit {
     });
   }
 
+  cargarIndicadores(): void {
+    this.cargaIndicadores?.unsubscribe();
+    this.cargaIndicadores = forkJoin({
+      todos: this.svc.listar(0, 1).pipe(map(pagina => pagina.totalElementos), catchError(() => of(null))),
+      'stock-bajo': this.svc.stockBajo().pipe(map(items => items.length), catchError(() => of(null))),
+      'por-vencer': this.svc.porVencer(DIAS_ALERTA_VENCIMIENTO).pipe(map(items => items.length), catchError(() => of(null))),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(indicadores => this.indicadores.set(indicadores));
+  }
+
+  seleccionarVista(vista: VistaInventario, actualizarUrl = true): void {
+    if (vista === this.vista()) return;
+    this.vista.set(vista);
+    this.aplicarFiltros();
+    if (actualizarUrl) this.actualizarVistaUrl(vista);
+  }
+
+  private actualizarVistaUrl(vista: VistaInventario, limpiar = false): void {
+    if (!this.route || !this.router) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        vista: vista === 'todos' ? null : vista,
+        ...(limpiar ? { q: null, categoriaId: null } : {}),
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   onSearch(e: Event): void {
     this.searchTerm.set((e.target as HTMLInputElement).value);
     this.search$.next();
@@ -232,7 +305,9 @@ export class MedicamentosComponent implements OnInit {
     this.categoriaFiltro.set('');
     this.proveedorFiltro.set('');
     this.recetaFiltro.set('');
+    this.vista.set('todos');
     this.aplicarFiltros();
+    this.actualizarVistaUrl('todos', true);
   }
 
   openCreate(): void { this.editingId.set(null); this.form.reset({ stock: 0, stockMinimo: 5, requiereReceta: false }); this.error.set(''); this.showModal.set(true); }
@@ -262,6 +337,7 @@ export class MedicamentosComponent implements OnInit {
         this.saving.set(false);
         this.showModal.set(false);
         toast.success(isEdit ? 'Medicamento actualizado' : 'Medicamento creado');
+        this.cargarIndicadores();
         this.cargar(this.searchTerm());
       },
       error: (e) => {
@@ -284,6 +360,7 @@ export class MedicamentosComponent implements OnInit {
         this.deactivating.set(false);
         this.showConfirm.set(false);
         toast.success('Medicamento desactivado');
+        this.cargarIndicadores();
         this.cargar(this.searchTerm());
       },
       error: () => {
@@ -296,8 +373,7 @@ export class MedicamentosComponent implements OnInit {
   ir(p: number): void {
     if (p < 0 || p >= this.totalPag()) return;
     this.pagina.set(p);
-    // Cuando hay ordenamiento global en memoria, no hace falta volver a consultar al backend
-    if (this.sortKey() && this.allItemsForSort()) return;
+    if (this.allItemsForSort()) return;
     this.cargar(this.searchTerm());
   }
   pages(): number[] {

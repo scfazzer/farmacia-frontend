@@ -15,12 +15,14 @@ const MED = {
 describe('MedicamentosComponent', () => {
   let component: MedicamentosComponent;
   let fixture: ComponentFixture<MedicamentosComponent>;
-  let medMock: { listar: jest.Mock; buscar: jest.Mock; crear: jest.Mock; actualizar: jest.Mock; desactivar: jest.Mock };
+  let medMock: { listar: jest.Mock; buscar: jest.Mock; stockBajo: jest.Mock; porVencer: jest.Mock; crear: jest.Mock; actualizar: jest.Mock; desactivar: jest.Mock };
 
   beforeEach(async () => {
     medMock = {
       listar: jest.fn().mockReturnValue(of({ contenido: [MED], paginaActual: 0, totalPaginas: 2, totalElementos: 1, tamanioPagina: 10, esUltimaPagina: false })),
       buscar: jest.fn().mockReturnValue(of({ contenido: [MED], paginaActual: 0, totalPaginas: 1, totalElementos: 1, tamanioPagina: 10, esUltimaPagina: true })),
+      stockBajo: jest.fn().mockReturnValue(of([])),
+      porVencer: jest.fn().mockReturnValue(of([])),
       crear: jest.fn().mockReturnValue(of(MED)),
       actualizar: jest.fn().mockReturnValue(of(MED)),
       desactivar: jest.fn().mockReturnValue(of({})),
@@ -115,6 +117,23 @@ describe('MedicamentosComponent', () => {
     expect(component.sortedItems()).toEqual([other, MED]);
     component.toggleSort('fechaVencimiento');
     expect(component.sortedItems()).toEqual([MED, other]);
+  });
+
+  it('combines stock alerts with inventory filters and paginates only matching medicines', () => {
+    const alertas = Array.from({ length: 12 }, (_, i) => ({ ...MED, id: i + 1, stock: 1, stockBajo: true }));
+    medMock.stockBajo.mockReturnValue(of([...alertas, { ...MED, id: 25, categoriaId: 2 }]));
+    medMock.porVencer.mockReturnValue(of([{ ...MED, id: 40 }]));
+    component.categoriaFiltro.set('1');
+    component.seleccionarVista('stock-bajo');
+    expect(component.total()).toBe(12);
+    expect(component.sortedItems()).toHaveLength(10);
+    component.ir(1);
+    expect(component.sortedItems().map(m => m.id)).toEqual([11, 12]);
+
+    component.seleccionarVista('por-vencer');
+    expect(component.pagina()).toBe(0);
+    expect(component.sortedItems().map(m => m.id)).toEqual([40]);
+    expect(medMock.porVencer).toHaveBeenCalledWith(60);
   });
 
   it('downloads the inventory CSV and skips an empty export', async () => {

@@ -117,10 +117,15 @@ describe('DashboardComponent', () => {
     component.cargar(true);
     expect(component.stockBajo()).toHaveLength(7);
     expect(component.alertasVisibles()).toHaveLength(4);
+    fixture.detectChanges();
+    const enlaceInventario: HTMLAnchorElement = fixture.nativeElement.querySelector('.dashboard-alerts .dashboard-link');
+    expect(enlaceInventario.getAttribute('href')).toBe('/medicamentos?vista=stock-bajo');
     component.alertPage.set(1);
     expect(component.alertasVisibles().map(item => item.id)).toEqual([5, 6, 7]);
     component.seleccionarAlerta('vencer');
     expect(component.alertPage()).toBe(0);
+    fixture.detectChanges();
+    expect(enlaceInventario.getAttribute('href')).toBe('/medicamentos?vista=por-vencer');
     component.seleccionarAlerta('stock');
     expect(component.alertTab()).toBe('stock');
     expect(notification).toHaveBeenCalledWith('Indicadores actualizados');
@@ -133,6 +138,10 @@ describe('DashboardComponent', () => {
   });
 
   it('labels the medication search and reports navigation failures', async () => {
+    const salesLinks = fixture.nativeElement.querySelectorAll('.dashboard-summary a[href^="/ventas"]');
+    expect(Array.from(salesLinks, (link: Element) => link.getAttribute('href'))).toEqual([
+      '/ventas?periodo=hoy', '/ventas?periodo=semana', '/ventas?periodo=mes',
+    ]);
     const label: HTMLLabelElement = fixture.nativeElement.querySelector('label[for="dashboard-medication-search"]');
     expect(label.control?.id).toBe('dashboard-medication-search');
     jest.spyOn(TestBed.inject(Router), 'navigate').mockRejectedValue(new Error('Navigation failed'));

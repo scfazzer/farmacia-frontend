@@ -12,6 +12,8 @@ import {
   apimedicamentodesactivar
 } from '../../api/functions';
 
+export const DIAS_ALERTA_VENCIMIENTO = 60;
+
 export interface MedicamentoResponse {
   imagenUrl?: string | null;
   id: number; nombre: string; principioActivo: string;

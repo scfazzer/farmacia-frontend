@@ -11,6 +11,7 @@ import { DashboardService } from "../../core/services/dashboard.service";
 import { VentaService, VentaResponse } from "../../core/services/venta.service";
 import { AuthService } from "../../core/services/auth.service";
 import { DashboardData, MedicamentoResponse } from "../../core/models/dashboard.model";
+import { DIAS_ALERTA_VENCIMIENTO } from "../../core/services/medicamento.service";
 
 type LoadState = 'loading' | 'ready' | 'error';
 type SalesPeriod = 'day' | 'week' | 'month';
@@ -73,6 +74,7 @@ export interface SalesChartOptions {
   styleUrls: ["./dashboard.component.css"]
 })
 export class DashboardComponent implements OnInit {
+  readonly diasAlertaVencimiento = DIAS_ALERTA_VENCIMIENTO;
   private readonly ventaSvc = inject(VentaService, { optional: true });
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -206,7 +208,7 @@ export class DashboardComponent implements OnInit {
       },
       error: () => this.stockState.set('error')
     });
-    this.dashSvc.getPorVencer(60).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.dashSvc.getPorVencer(this.diasAlertaVencimiento).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: l => {
         const ordered = [...l].sort((a, b) =>
           (a.fechaVencimiento ?? '').localeCompare(b.fechaVencimiento ?? '')

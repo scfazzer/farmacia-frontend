@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Ban, LucideAngularModule, Plus, ReceiptText, Search, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { VentaService, VentaResponse, VentaRequest } from '../../core/services/venta.service';
@@ -27,6 +28,8 @@ type PeriodoVentas = '' | 'hoy' | 'semana' | 'mes';
 export class VentasComponent implements OnInit {
   private readonly cache = inject(CatalogoCacheService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
   readonly Ban = Ban;
   readonly Plus = Plus;
   readonly ReceiptText = ReceiptText;
@@ -82,6 +85,13 @@ export class VentasComponent implements OnInit {
       clienteId: [null],
       observacion: [''],
       detalles: this.fb.array([])
+    });
+    this.route?.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const valor = params.get('periodo');
+      const periodo = valor === 'hoy' || valor === 'semana' || valor === 'mes' ? valor : '';
+      if (periodo === this.periodoVentas()) return;
+      this.periodoVentas.set(periodo);
+      this.filter(true);
     });
     this.cargar();
     this.cargarCatalogo();
@@ -184,13 +194,20 @@ export class VentasComponent implements OnInit {
     if (periodo !== '' && periodo !== 'hoy' && periodo !== 'semana' && periodo !== 'mes') return;
     this.periodoVentas.set(periodo);
     this.filter(true);
+    if (this.route && this.router) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { periodo: periodo || null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   limpiarFiltros(): void {
     this.searchQ.set('');
     this.filterEstado.set('');
-    this.periodoVentas.set('');
-    this.filter(true);
+    this.cambiarPeriodo('');
   }
 
   openCreate(): void {
