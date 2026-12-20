@@ -96,4 +96,46 @@ describe('VentasComponent', () => {
     component.toggleSort('fechaVenta');
     expect(component.filtered()).toEqual([VENTA, olderSale]);
   });
+
+  it('should compute change and require observation for controlled medication', () => {
+    const rxMed = { ...MED, id: 2, nombre: 'Amoxicilina', requiereReceta: true };
+    component.medicamentos.set([MED, rxMed]);
+    component.openCreate();
+    component.detallesArray.at(0).patchValue({ medicamentoId: 2, cantidad: 2 });
+
+    expect(component.requiereRecetaEnVenta()).toBe(true);
+    component.setMontoRapido(20);
+    expect(component.vueltoCalculado()).toBe(10);
+
+    // Sin observación debe bloquear el registro
+    component.save();
+    expect(ventaMock.registrar).not.toHaveBeenCalled();
+    expect(component.error()).toContain('receta médica');
+
+    // Con observación debe registrar
+    component.form.patchValue({ observacion: 'Receta #123' });
+    component.save();
+    expect(ventaMock.registrar).toHaveBeenCalled();
+
+    // Desglose IGV, monto en letras y vuelto en boleta
+    expect(component.opGravada(118)).toBe(100);
+    expect(component.igv(118)).toBe(18);
+    expect(component.numeroALetras(32)).toBe('TREINTA Y DOS CON 00/100 SOLES');
+    expect(component.vueltoBoleta(VENTA)).toBe(10);
+    expect(component.showDetalle()).toBe(true);
+  });
+
+  it('should quick-add medications, step quantities, and compute line subtotals', () => {
+    component.openCreate();
+    component.agregarRapido(MED);
+    expect(component.detallesArray.at(0).value.medicamentoId).toBe(1);
+    expect(component.subtotalDetalle(0)).toBe(5);
+
+    component.cambiarCantidad(0, 1);
+    expect(component.detallesArray.at(0).value.cantidad).toBe(2);
+    expect(component.subtotalDetalle(0)).toBe(10);
+
+    component.onPosSearch({ target: { value: 'para' } } as unknown as Event);
+    expect(component.catalogoFiltrado().length).toBe(1);
+  });
 });

@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, HostListener } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -30,6 +30,10 @@ export class VentasComponent implements OnInit {
   searchQ = signal(''); filterEstado = signal('');
   sortKey = signal<VentaSortKey>('id');
   sortDir = signal<'asc' | 'desc'>('desc');
+  montoRecibido = signal<number | null>(null);
+  posSearch = signal('');
+  abrirBoletaAlGuardar = signal(true);
+  private pagosRecibidos = new Map<number, number>();
   form!: FormGroup;
 
   constructor(private svc: VentaService, private medSvc: MedicamentoService,
@@ -91,11 +95,92 @@ export class VentasComponent implements OnInit {
   openCreate(): void {
     this.detallesArray.clear();
     this.form.reset();
+    this.montoRecibido.set(null);
+    this.posSearch.set('');
     this.agregarDetalle();
     this.error.set('');
     this.showModal.set(true);
   }
   closeModal(): void { this.showModal.set(false); }
+
+  catalogoFiltrado(): MedicamentoResponse[] {
+    const q = this.posSearch().trim().toLowerCase();
+    const list = this.medicamentos();
+    if (!q) return list.slice(0, 8);
+    return list
+      .filter(m =>
+        m.nombre.toLowerCase().includes(q) ||
+        (m.principioActivo || '').toLowerCase().includes(q) ||
+        (m.presentacion || '').toLowerCase().includes(q)
+      )
+      .slice(0, 12);
+  }
+
+  onPosSearch(e: Event): void {
+    this.posSearch.set((e.target as HTMLInputElement).value);
+  }
+
+  agregarRapido(med: MedicamentoResponse): void {
+    const existingIdx = this.detallesArray.controls.findIndex(c => c.value.medicamentoId == med.id);
+    if (existingIdx >= 0) {
+      const ctrl = this.detallesArray.at(existingIdx);
+      const nextQty = (Number(ctrl.value.cantidad) || 0) + 1;
+      if (nextQty > med.stock) {
+        toast.warning(`Stock máximo disponible para ${med.nombre}: ${med.stock}`);
+        return;
+      }
+      ctrl.patchValue({ cantidad: nextQty });
+      return;
+    }
+
+    const emptyIdx = this.detallesArray.controls.findIndex(c => !c.value.medicamentoId);
+    if (emptyIdx >= 0) {
+      this.detallesArray.at(emptyIdx).patchValue({ medicamentoId: med.id, cantidad: 1 });
+    } else {
+      this.detallesArray.push(this.fb.group({
+        medicamentoId: [med.id, Validators.required],
+        cantidad: [1, [Validators.required, Validators.min(1)]]
+      }));
+    }
+  }
+
+  cambiarCantidad(index: number, delta: number): void {
+    const ctrl = this.detallesArray.at(index);
+    if (!ctrl) return;
+    const med = this.getMed(ctrl.value.medicamentoId);
+    const next = Math.max(1, (Number(ctrl.value.cantidad) || 1) + delta);
+    if (med && next > med.stock) {
+      toast.warning(`Stock máximo disponible: ${med.stock}`);
+      return;
+    }
+    ctrl.patchValue({ cantidad: next });
+  }
+
+  getMed(id: any): MedicamentoResponse | undefined {
+    return this.medicamentos().find(m => m.id == id);
+  }
+
+  subtotalDetalle(index: number): number {
+    const ctrl = this.detallesArray.at(index);
+    if (!ctrl) return 0;
+    const med = this.getMed(ctrl.value.medicamentoId);
+    return med ? med.precioVenta * (Number(ctrl.value.cantidad) || 0) : 0;
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onKeydown(e: KeyboardEvent): void {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      if (!this.showModal() && !this.showDetalle()) {
+        this.openCreate();
+      } else if (this.showModal() && this.form.valid && !this.saving()) {
+        this.save();
+      }
+    } else if (e.altKey && e.key.toLowerCase() === 'n' && this.showModal()) {
+      e.preventDefault();
+      this.agregarDetalle();
+    }
+  }
 
   agregarDetalle(): void {
     this.detallesArray.push(this.fb.group({
@@ -118,8 +203,36 @@ export class VentasComponent implements OnInit {
     return m ? `${m.nombre} (S/. ${m.precioVenta.toFixed(2)})` : '';
   }
 
+  requiereRecetaEnVenta(): boolean {
+    return this.detallesArray.controls.some(ctrl => {
+      const med = this.medicamentos().find(m => m.id == ctrl.value.medicamentoId);
+      return !!med?.requiereReceta;
+    });
+  }
+
+  vueltoCalculado(): number | null {
+    const recibido = this.montoRecibido();
+    if (recibido === null || Number.isNaN(recibido)) return null;
+    return recibido - this.totalCalculado();
+  }
+
+  setMontoRapido(monto: number): void {
+    this.montoRecibido.set(Number(monto.toFixed(2)));
+  }
+
+  onMontoRecibidoInput(e: Event): void {
+    const raw = (e.target as HTMLInputElement).value;
+    this.montoRecibido.set(raw === '' ? null : Number(raw));
+  }
+
   save(): void {
     if (this.form.invalid || this.saving()) return;
+    if (this.requiereRecetaEnVenta() && !(this.form.value.observacion || '').trim()) {
+      const msg = 'Uno o más productos requieren receta médica. Ingresa el N° de receta o médico en Observación.';
+      this.error.set(msg);
+      toast.warning(msg);
+      return;
+    }
     this.saving.set(true);
     const req: VentaRequest = {
       clienteId: this.form.value.clienteId || undefined,
@@ -128,10 +241,16 @@ export class VentasComponent implements OnInit {
     };
     this.svc.registrar(req).subscribe({
       next: (v) => {
+        if (this.montoRecibido() !== null && !Number.isNaN(this.montoRecibido())) {
+          this.pagosRecibidos.set(v.id, this.montoRecibido()!);
+        }
         this.saving.set(false);
         this.showModal.set(false);
         toast.success(`Venta #${v.id.toString().padStart(4, '0')} registrada (S/. ${v.totalVenta.toFixed(2)})`);
         this.cargar();
+        if (this.abrirBoletaAlGuardar()) {
+          this.verDetalle(v);
+        }
       },
       error: (e) => {
         this.saving.set(false);
@@ -153,6 +272,59 @@ export class VentasComponent implements OnInit {
       },
       error: () => toast.error('No se pudo anular la venta.')
     });
+  }
+
+  opGravada(total: number): number {
+    return Number((total / 1.18).toFixed(2));
+  }
+
+  igv(total: number): number {
+    return Number((total - this.opGravada(total)).toFixed(2));
+  }
+
+  efectivoBoleta(v: VentaResponse): number {
+    return this.pagosRecibidos.get(v.id) ?? v.totalVenta;
+  }
+
+  vueltoBoleta(v: VentaResponse): number {
+    return Math.max(0, Number((this.efectivoBoleta(v) - v.totalVenta).toFixed(2)));
+  }
+
+  numeroALetras(monto: number): string {
+    const entero = Math.floor(monto);
+    const centavos = Math.round((monto - entero) * 100).toString().padStart(2, '0');
+    if (entero === 0) return `CERO CON ${centavos}/100 SOLES`;
+
+    const unidades = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
+    const especiales = ['DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
+    const decenas = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CUARENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+    decenas[5] = 'CINCUENTA';
+    const centenas = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+
+    const convertirMenor1000 = (n: number): string => {
+      if (n === 0) return '';
+      if (n === 100) return 'CIEN';
+      let res = '';
+      const c = Math.floor(n / 100);
+      const r = n % 100;
+      if (c > 0) res += centenas[c] + (r > 0 ? ' ' : '');
+      if (r >= 10 && r <= 19) return res + especiales[r - 10];
+      if (r > 20 && r < 30) return res + 'VEINTI' + unidades[r - 20];
+      const d = Math.floor(r / 10);
+      const u = r % 10;
+      if (d > 0) res += decenas[d] + (u > 0 ? ' Y ' : '');
+      if (u > 0) res += unidades[u];
+      return res.trim();
+    };
+
+    const miles = Math.floor(entero / 1000);
+    const resto = entero % 1000;
+    let texto = '';
+    if (miles === 1) texto = 'MIL';
+    else if (miles > 1) texto = `${convertirMenor1000(miles)} MIL`;
+    if (resto > 0) texto += (texto ? ' ' : '') + convertirMenor1000(resto);
+
+    return `${texto.trim()} CON ${centavos}/100 SOLES`;
   }
 
   ventasHoy(): number { const h = new Date().toDateString(); return this.items().filter(v => new Date(v.fechaVenta).toDateString() === h && v.estado === 'COMPLETADA').length; }
