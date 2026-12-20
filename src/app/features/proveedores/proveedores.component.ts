@@ -1,79 +1,136 @@
-import { Component, OnInit, signal, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, signal, computed, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
+import { Building2, LucideAngularModule, Mail, Pencil, Phone, Plus, Search, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
-export type ProveedorSortKey = 'nombre' | 'ruc';
+const supplierCollator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+
+function searchableText(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
+}
 
 @Component({
   selector: 'app-proveedores',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NavIconComponent, A11yModule],
+  imports: [ReactiveFormsModule, NavIconComponent, A11yModule, LucideAngularModule],
   templateUrl: './proveedores.component.html',
   styleUrls: ['./proveedores.component.css']
 })
 export class ProveedoresComponent implements OnInit {
   private readonly cache = inject(CatalogoCacheService);
-  items   = signal<ProveedorResponse[]>([]);
-  loading = signal(true); saving = signal(false);
-  showModal = signal(false); editingId = signal<number|null>(null);
-  error = signal(''); success = signal('');
-  sortKey = signal<ProveedorSortKey | null>(null);
-  sortDir = signal<'asc' | 'desc'>('asc');
+  private readonly destroyRef = inject(DestroyRef);
+  readonly Building2 = Building2;
+  readonly Mail = Mail;
+  readonly Pencil = Pencil;
+  readonly Phone = Phone;
+  readonly Plus = Plus;
+  readonly Search = Search;
+  readonly X = X;
+
+  items = signal<ProveedorResponse[]>([]);
+  loading = signal(true);
+  loadError = signal(false);
+  saving = signal(false);
+  showModal = signal(false);
+  editingId = signal<number | null>(null);
+  changingId = signal<number | null>(null);
+  error = signal('');
+  searchTerm = signal('');
+  statusFilter = signal('');
+  sortOrder = signal('');
   form!: FormGroup;
 
-  sortedItems = computed(() => {
-    const list = this.items();
-    const key = this.sortKey();
-    if (!key) return list;
-    const dir = this.sortDir() === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => a[key].localeCompare(b[key]) * dir);
-  });
+  readonly hasFilters = computed(() => !!(this.searchTerm().trim() || this.statusFilter()));
 
-  toggleSort(key: ProveedorSortKey): void {
-    if (this.sortKey() === key) {
-      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortKey.set(key);
-      this.sortDir.set('asc');
-    }
-  }
+  readonly sortedItems = computed(() => {
+    const query = searchableText(this.searchTerm().trim());
+    const status = this.statusFilter();
+    const [key, direction] = this.sortOrder().split(':');
+    const matches = this.items().filter(supplier =>
+      (!status || supplier.activo === (status === 'active')) &&
+      (!query || [supplier.nombre, supplier.ruc, supplier.email, supplier.telefono]
+        .some(value => searchableText(value ?? '').includes(query)))
+    );
+
+    if (key !== 'nombre' && key !== 'ruc') return matches;
+    const multiplier = direction === 'desc' ? -1 : 1;
+    return matches.sort((a, b) => supplierCollator.compare(a[key], b[key]) * multiplier);
+  });
 
   constructor(private svc: ProveedorService, private fb: FormBuilder) {}
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', Validators.required],
+      nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
       ruc: ['', [Validators.required, Validators.pattern(/^\d{11}$/)]],
-      direccion: [''], telefono: [''], email: ['', Validators.email]
+      direccion: [''],
+      telefono: [''],
+      email: ['', Validators.email]
     });
     this.cargar();
   }
 
   cargar(): void {
     this.loading.set(true);
-    this.svc.listar().subscribe({ next: r => { this.items.set(r); this.loading.set(false); }, error: () => this.loading.set(false) });
+    this.loadError.set(false);
+    this.svc.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: suppliers => {
+        this.items.set(suppliers);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loadError.set(true);
+        this.loading.set(false);
+      }
+    });
   }
 
-  openCreate(): void { this.editingId.set(null); this.form.reset(); this.error.set(''); this.showModal.set(true); }
-  openEdit(p: ProveedorResponse): void { this.editingId.set(p.id); this.form.patchValue(p); this.error.set(''); this.showModal.set(true); }
-  closeModal(): void { this.showModal.set(false); }
+  clearFilters(): void {
+    this.searchTerm.set('');
+    this.statusFilter.set('');
+  }
+
+  openCreate(): void {
+    this.editingId.set(null);
+    this.form.reset();
+    this.error.set('');
+    this.showModal.set(true);
+  }
+
+  openEdit(supplier: ProveedorResponse): void {
+    this.editingId.set(supplier.id);
+    this.form.reset(supplier);
+    this.error.set('');
+    this.showModal.set(true);
+  }
+
+  closeModal(): void {
+    if (!this.saving()) this.showModal.set(false);
+  }
 
   save(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (this.saving()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
     this.saving.set(true);
-    const isEdit = !!this.editingId();
-    const obs = isEdit ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
-    obs.subscribe({
+    this.error.set('');
+    const id = this.editingId();
+    const data = { ...this.form.value, nombre: this.form.value.nombre.trim() };
+    const request = id === null ? this.svc.crear(data) : this.svc.actualizar(id, data);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         this.showModal.set(false);
         this.cache.invalidarProveedores();
-        toast.success(isEdit ? 'Proveedor actualizado' : 'Proveedor creado');
+        toast.success(id === null ? 'Proveedor creado' : 'Proveedor actualizado');
         this.cargar();
       },
       error: (e) => {
@@ -84,15 +141,25 @@ export class ProveedoresComponent implements OnInit {
       }
     });
   }
-  toggleEstado(p: ProveedorResponse): void {
-    this.svc.cambiarEstado(p.id, !p.activo).subscribe({
+
+  toggleEstado(supplier: ProveedorResponse): void {
+    if (this.changingId() !== null) return;
+
+    const active = !supplier.activo;
+    this.changingId.set(supplier.id);
+    this.svc.cambiarEstado(supplier.id, active).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.items.update(items => items.map(item => item.id === supplier.id ? { ...item, activo: active } : item));
+        this.changingId.set(null);
         this.cache.invalidarProveedores();
-        toast.success(`Proveedor ${!p.activo ? 'activado' : 'desactivado'}`);
-        this.cargar();
+        toast.success(active ? 'Proveedor activado' : 'Proveedor desactivado');
       },
-      error: () => toast.error('No se pudo cambiar el estado.')
+      error: () => {
+        this.changingId.set(null);
+        toast.error('No se pudo cambiar el estado.');
+      }
     });
   }
+
   get f() { return this.form.controls; }
 }

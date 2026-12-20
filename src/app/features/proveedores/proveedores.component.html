@@ -1,128 +1,223 @@
-<div class="page fade-in">
-  <div class="page-header">
+<div class="page suppliers-page">
+  <header class="page-header">
     <div>
-      <h1 class="page-title"><app-nav-icon name="truck" class="page-title-icon" />Proveedores</h1>
-      <p class="page-subtitle">Gestión de proveedores farmacéuticos</p>
+      <h1 class="page-title"><app-nav-icon name="truck" class="page-title-icon" aria-hidden="true" />Proveedores</h1>
+      <p class="page-subtitle">Consulta los datos fiscales y de contacto de tus proveedores.</p>
     </div>
-    <button class="btn btn-primary" (click)="openCreate()">
-      <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-      Nuevo Proveedor
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <lucide-icon [img]="Plus" [size]="18" aria-hidden="true" />
+      Nuevo proveedor
     </button>
-  </div>
+  </header>
 
-  @if (success()) { <div class="alert alert-success mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
-
-  @if (loading()) {
-    <div class="card">
-      <div class="skeleton-table">
-        @for (row of [1,2,3,4,5]; track row) {
-          <div class="skeleton-row">
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-          </div>
+  <section class="card suppliers-directory" aria-labelledby="suppliers-title">
+    <header class="suppliers-toolbar">
+      <div>
+        <h2 id="suppliers-title">Directorio de proveedores</h2>
+        @if (!loading() && !loadError()) {
+          <p class="supplier-meta" role="status">
+            @if (hasFilters()) {
+              {{ sortedItems().length }} de {{ items().length }} proveedores
+            } @else {
+              {{ items().length }} {{ items().length === 1 ? 'proveedor' : 'proveedores' }}
+            }
+          </p>
         }
       </div>
-    </div>
-  } @else {
-    <div class="card">
-      <div class="table-wrapper">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'nombre'" (click)="toggleSort('nombre')">
-                  Proveedor
-                  <span class="th-sort-arrow">{{ sortKey() === 'nombre' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'ruc'" (click)="toggleSort('ruc')">
-                  RUC
-                  <span class="th-sort-arrow">{{ sortKey() === 'ruc' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>Contacto</th>
-              <th>Dirección</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of sortedItems(); track p.id) {
-              <tr>
-                <td class="text-bold">{{ p.nombre }}</td>
-                <td style="font-family:monospace;font-size:.875rem">{{ p.ruc }}</td>
-                <td>
-                  @if (p.telefono) { <div><svg viewBox="0 0 20 20" fill="currentColor" width="13" class="inline-icon"><path d="M2 3.5A1.5 1.5 0 013.5 2h1.148a1.5 1.5 0 011.465 1.175l.716 3.223a1.5 1.5 0 01-.826 1.68l-1.293.646a11.037 11.037 0 006.105 6.105l.646-1.293a1.5 1.5 0 011.68-.826l3.223.716A1.5 1.5 0 0118 14.35V15.5a1.5 1.5 0 01-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 013.43 8.326 13.019 13.019 0 013 5V3.5z"/></svg> {{ p.telefono }}</div> }
-                  @if (p.email) { <div class="text-xs">{{ p.email }}</div> }
-                </td>
-                <td style="font-size:.82rem;color:var(--gray-600);max-width:180px">{{ p.direccion || '—' }}</td>
-                <td>
-                  <button class="badge badge-toggle" [class.badge-success]="p.activo" [class.badge-gray]="!p.activo" (click)="toggleEstado(p)">
-                    {{ p.activo ? 'Activo' : 'Inactivo' }}
-                  </button>
-                </td>
-                <td>
-                  <button class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(p)">
-                    <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <div class="suppliers-controls">
+        <div class="supplier-search">
+          <label for="supplier-search">Buscar proveedor</label>
+          <div class="supplier-search-control">
+            <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+            <input id="supplier-search" #searchInput class="form-control" type="text" autocomplete="off"
+              placeholder="Nombre, RUC o contacto" [value]="searchTerm()" (input)="searchTerm.set(searchInput.value)">
+          </div>
+        </div>
+        <div>
+          <label for="supplier-status">Estado</label>
+          <select id="supplier-status" #status class="form-control" [value]="statusFilter()" (change)="statusFilter.set(status.value)">
+            <option value="">Todos</option>
+            <option value="active">Activos</option>
+            <option value="inactive">Inactivos</option>
+          </select>
+        </div>
+        <div>
+          <label for="supplier-sort">Ordenar por</label>
+          <select id="supplier-sort" #sort class="form-control" [value]="sortOrder()" (change)="sortOrder.set(sort.value)">
+            <option value="">Original</option>
+            <option value="nombre:asc">Nombre (A–Z)</option>
+            <option value="nombre:desc">Nombre (Z–A)</option>
+            <option value="ruc:asc">RUC (0–9)</option>
+            <option value="ruc:desc">RUC (9–0)</option>
+          </select>
+        </div>
+        @if (hasFilters()) {
+          <button type="button" class="btn btn-ghost supplier-clear" (click)="clearFilters(); searchInput.focus()">
+            <lucide-icon [img]="X" [size]="16" aria-hidden="true" />
+            Limpiar filtros
+          </button>
+        }
       </div>
-    </div>
-  }
+    </header>
+
+    @if (loading()) {
+      <div class="supplier-feedback" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando proveedores…</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="supplier-feedback">
+        <p class="empty-title" role="alert">No se pudo cargar el directorio</p>
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (sortedItems().length === 0) {
+      <div class="supplier-feedback">
+        <span class="supplier-symbol"><lucide-icon [img]="Building2" [size]="20" aria-hidden="true" /></span>
+        @if (hasFilters()) {
+          <p class="empty-title">No encontramos proveedores</p>
+          <p>Prueba con otro dato o ajusta el filtro de estado.</p>
+        } @else {
+          <p class="empty-title">Aún no hay proveedores registrados</p>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">Registrar proveedor</button>
+        }
+      </div>
+    } @else {
+      <table class="table supplier-table" role="table" aria-labelledby="suppliers-title">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Proveedor</th>
+            <th scope="col" role="columnheader">Contacto</th>
+            <th scope="col" role="columnheader">Dirección</th>
+            <th scope="col" role="columnheader">Estado</th>
+            <th scope="col" role="columnheader">Acciones</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (p of sortedItems(); track p.id) {
+            <tr role="row">
+              <td role="cell" class="supplier-identity">
+                <div class="supplier-name">
+                  <span class="supplier-symbol"><lucide-icon [img]="Building2" [size]="18" aria-hidden="true" /></span>
+                  <div>
+                    <strong>{{ p.nombre }}</strong>
+                    <span class="supplier-meta">RUC {{ p.ruc }}</span>
+                  </div>
+                </div>
+              </td>
+              <td role="cell" class="supplier-contact">
+                <span class="supplier-mobile-label" aria-hidden="true">Contacto</span>
+                @if (p.telefono) {
+                  <a class="supplier-contact-link" [href]="'tel:' + p.telefono">
+                    <lucide-icon [img]="Phone" [size]="15" aria-hidden="true" />{{ p.telefono }}
+                  </a>
+                }
+                @if (p.email) {
+                  <a class="supplier-contact-link" [href]="'mailto:' + p.email">
+                    <lucide-icon [img]="Mail" [size]="15" aria-hidden="true" />{{ p.email }}
+                  </a>
+                }
+                @if (!p.telefono && !p.email) { <span class="supplier-meta">Sin datos de contacto</span> }
+              </td>
+              <td role="cell" class="supplier-address">
+                <span class="supplier-mobile-label" aria-hidden="true">Dirección</span>
+                <span [class.supplier-meta]="!p.direccion">{{ p.direccion || 'Sin dirección' }}</span>
+              </td>
+              <td role="cell" class="supplier-state">
+                <button type="button" class="supplier-status" [class.supplier-status-active]="p.activo"
+                  [title]="p.activo ? 'Desactivar proveedor' : 'Activar proveedor'"
+                  [attr.aria-label]="(p.activo ? 'Activo. Desactivar a ' : 'Inactivo. Activar a ') + p.nombre"
+                  [disabled]="changingId() !== null" (click)="toggleEstado(p)">
+                  <span class="supplier-status-dot" aria-hidden="true"></span>
+                  {{ changingId() === p.id ? 'Actualizando…' : p.activo ? 'Activo' : 'Inactivo' }}
+                </button>
+              </td>
+              <td role="cell" class="supplier-actions">
+                <button type="button" class="btn btn-ghost supplier-edit" (click)="openEdit(p)"
+                  [attr.aria-label]="'Editar proveedor ' + p.nombre">
+                  <lucide-icon [img]="Pencil" [size]="16" aria-hidden="true" />
+                  Editar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
 </div>
 
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
-    <div class="modal" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ editingId() ? 'Editar Proveedor' : 'Nuevo Proveedor' }}</h2>
-        <button class="btn btn-ghost btn-icon" (click)="closeModal()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+  <div class="modal-overlay supplier-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <form class="modal supplier-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-modal-title"
+      cdkTrapFocus cdkTrapFocusAutoCapture [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <h2 id="supplier-modal-title">{{ editingId() ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
+          <p class="supplier-meta">Los campos marcados con * son obligatorios.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar ficha"
+          [disabled]="saving()" (click)="closeModal()">
+          <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
         </button>
-      </div>
+      </header>
       <div class="modal-body">
-        @if (error()) { <div class="alert alert-danger mb-14">{{ error() }}</div> }
-        <form [formGroup]="form">
+        @if (error()) { <div class="alert alert-danger mb-16" role="alert">{{ error() }}</div> }
+        <fieldset class="supplier-fields" [disabled]="saving()">
+          <legend>Datos fiscales</legend>
           <div class="form-grid">
             <div class="form-group col-span-2">
-              <label class="form-label" for="prov-nombre">Nombre *</label>
-              <input id="prov-nombre" class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched">
+              <label class="form-label" for="prov-nombre">Nombre o razón social *</label>
+              <input id="prov-nombre" class="form-control" formControlName="nombre" required cdkFocusInitial
+                [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched"
+                [attr.aria-invalid]="f['nombre'].invalid && f['nombre'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['nombre'].invalid && f['nombre'].touched ? 'prov-nombre-error' : null">
+              @if (f['nombre'].invalid && f['nombre'].touched) {
+                <span id="prov-nombre-error" class="form-error">Ingresa el nombre o razón social.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="prov-ruc">RUC *</label>
-              <input id="prov-ruc" class="form-control" formControlName="ruc" [class.is-invalid]="f['ruc'].invalid && f['ruc'].touched" placeholder="20100055948" maxlength="11">
-              @if (f['ruc'].errors?.['pattern'] && f['ruc'].touched) { <span class="form-error">Debe tener 11 dígitos</span> }
+              <input id="prov-ruc" class="form-control" formControlName="ruc" required maxlength="11" inputmode="numeric"
+                [class.is-invalid]="f['ruc'].invalid && f['ruc'].touched"
+                [attr.aria-invalid]="f['ruc'].invalid && f['ruc'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['ruc'].invalid && f['ruc'].touched ? 'prov-ruc-error' : null">
+              @if (f['ruc'].invalid && f['ruc'].touched) {
+                <span id="prov-ruc-error" class="form-error">Ingresa los 11 dígitos del RUC.</span>
+              }
             </div>
+          </div>
+        </fieldset>
+        <fieldset class="supplier-fields" [disabled]="saving()">
+          <legend>Contacto y ubicación</legend>
+          <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="prov-telefono">Teléfono</label>
-              <input id="prov-telefono" class="form-control" formControlName="telefono">
+              <input id="prov-telefono" class="form-control" type="tel" formControlName="telefono">
             </div>
             <div class="form-group">
-              <label class="form-label" for="prov-email">Email</label>
-              <input id="prov-email" class="form-control" type="email" formControlName="email">
+              <label class="form-label" for="prov-email">Correo electrónico</label>
+              <input id="prov-email" class="form-control" type="email" formControlName="email"
+                [class.is-invalid]="f['email'].invalid && f['email'].touched"
+                [attr.aria-invalid]="f['email'].invalid && f['email'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['email'].invalid && f['email'].touched ? 'prov-email-error' : null">
+              @if (f['email'].invalid && f['email'].touched) {
+                <span id="prov-email-error" class="form-error">Ingresa un correo electrónico válido.</span>
+              }
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="prov-direccion">Dirección</label>
               <input id="prov-direccion" class="form-control" formControlName="direccion">
             </div>
           </div>
-        </form>
+        </fieldset>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()">
-          @if (saving()) { <div class="spinner spinner-sm"></div> }
-          Guardar
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
+          {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Registrar proveedor' }}
         </button>
-      </div>
-    </div>
+      </footer>
+    </form>
   </div>
 }
