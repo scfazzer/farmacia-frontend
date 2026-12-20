@@ -205,13 +205,18 @@
               <div class="pos-quick-grid">
                 @for (m of catalogoFiltrado(); track m.id) {
                   <button type="button" class="pos-med-tile" (click)="agregarRapido(m)" [title]="'Agregar ' + m.nombre">
-                    <div class="pos-med-top">
-                      <span class="pos-med-name">{{ m.nombre }}</span>
-                      @if (m.requiereReceta) {
-                        <span class="pos-rx-tag">Rx</span>
-                      }
+                    <div class="pos-med-identity">
+                      <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
+                      <div class="pos-med-description">
+                        <div class="pos-med-top">
+                          <span class="pos-med-name">{{ m.nombre }}</span>
+                          @if (m.requiereReceta) {
+                            <span class="pos-rx-tag">Rx</span>
+                          }
+                        </div>
+                        <div class="pos-med-sub">{{ m.principioActivo }} · {{ m.presentacion }}</div>
+                      </div>
                     </div>
-                    <div class="pos-med-sub">{{ m.principioActivo }} · {{ m.presentacion }}</div>
                     <div class="pos-med-foot">
                       <span class="pos-med-price">S/. {{ m.precioVenta | number:'1.2-2' }}</span>
                       <span class="pos-med-stock" [class.is-low]="m.stock <= m.stockMinimo">Stock: {{ m.stock }}</span>

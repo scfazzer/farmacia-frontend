@@ -4,6 +4,7 @@ import {
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
+import { MedicamentoMiniaturaComponent } from "../medicamento-miniatura/medicamento-miniatura.component";
 import { MedicamentoResponse } from "../../../core/services/medicamento.service";
 
 /**
@@ -26,7 +27,7 @@ import { MedicamentoResponse } from "../../../core/services/medicamento.service"
   selector: "app-medicamento-combobox",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, MedicamentoMiniaturaComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

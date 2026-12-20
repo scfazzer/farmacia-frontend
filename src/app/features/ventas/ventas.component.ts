@@ -12,12 +12,14 @@ import { CatalogoCacheService } from '../../core/services/catalogo-cache.service
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 import { MedicamentoComboboxComponent } from '../../shared/components/medicamento-combobox/medicamento-combobox.component';
 
+import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
+
 export type VentaSortKey = 'id' | 'fechaVenta' | 'totalVenta';
 
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatePipe, DecimalPipe, NavIconComponent, MedicamentoComboboxComponent, A11yModule, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, DatePipe, DecimalPipe, NavIconComponent, MedicamentoComboboxComponent, MedicamentoMiniaturaComponent, A11yModule, LucideAngularModule],
   templateUrl: './ventas.component.html',
   styleUrls: ['./ventas.component.css', './ventas-pos.css', './ventas-boleta.css']
 })

@@ -13,6 +13,13 @@
   color: var(--gray-400);
   pointer-events: none;
 }
+.combobox-selected-image {
+  --miniatura-size: 26px;
+  position: absolute;
+  left: 4px;
+  pointer-events: none;
+}
+
 .combobox-input {
   padding-left: 34px;
   padding-right: 32px;
@@ -54,7 +61,8 @@
 }
 
 .combobox-option {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  --miniatura-size: 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 9px 10px;
   border-radius: 7px;
   cursor: pointer;
@@ -69,6 +77,12 @@
   font-size: .875rem; font-weight: 600; color: var(--gray-900);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.combobox-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .combobox-option-meta {
   font-size: .75rem; color: var(--gray-500); margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

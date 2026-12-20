@@ -97,6 +97,8 @@
 
 .pos-med-tile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
   gap: 4px;
   min-width: 0;
   padding: 8px 12px;
@@ -108,6 +110,19 @@
 
 .pos-med-tile:hover {
   border-color: var(--accent-dark);
+}
+
+.pos-med-identity {
+  --miniatura-size: 28px;
+  display: flex;
+  align-self: start;
+  align-items: center;
+  gap: 8px;
+}
+
+.pos-med-description {
+  flex: 1;
+  min-width: 0;
 }
 
 .pos-med-top,
@@ -139,6 +154,7 @@
 }
 
 .pos-rx-tag {
+  flex: 0 0 auto;
   padding: 0 4px;
   border-radius: 4px;
   background: var(--warning-light);
