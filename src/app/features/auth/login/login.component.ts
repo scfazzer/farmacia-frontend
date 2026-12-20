@@ -30,6 +30,7 @@ export class LoginComponent implements OnInit {
   readonly loading = signal(false);
   readonly ssoLoading = signal(false);
   readonly error = signal('');
+  readonly ssoError = signal('');
   readonly showPass = signal(false);
 
   constructor(
@@ -54,6 +55,7 @@ export class LoginComponent implements OnInit {
   onSubmit(): void {
     if (this.loading() || this.ssoLoading()) return;
     this.error.set('');
+    this.ssoError.set('');
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       const field = this.f['username'].invalid ? this.usernameField : this.passwordField;
@@ -80,12 +82,13 @@ export class LoginComponent implements OnInit {
   async onSsoLogin(): Promise<void> {
     if (!this.keycloakEnabled || this.loading() || this.ssoLoading()) return;
     this.error.set('');
+    this.ssoError.set('');
     this.showPass.set(false);
     this.ssoLoading.set(true);
     try {
       await this.keycloak.login();
     } catch {
-      this.error.set('No se pudo abrir el acceso con Keycloak. Inténtalo de nuevo.');
+      this.ssoError.set('No se pudo abrir Keycloak. Vuelve a intentarlo o usa tu cuenta local.');
     } finally {
       this.ssoLoading.set(false);
     }

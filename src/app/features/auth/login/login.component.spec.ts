@@ -49,7 +49,9 @@ describe('LoginComponent', () => {
     await component.onSsoLogin();
     expect(keycloakMock.login).toHaveBeenCalledTimes(1);
     expect(component.ssoLoading()).toBe(false);
-    expect(component.error()).toContain('Keycloak');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#login-sso-error').textContent).toContain('Keycloak');
+    expect(fixture.nativeElement.querySelector('#login-local-error')).toBeNull();
   });
 
   it('should login and navigate on valid credentials', () => {

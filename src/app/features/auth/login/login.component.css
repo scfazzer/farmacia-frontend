@@ -1,9 +1,22 @@
+:host {
+  --login-canvas: #e9eee6;
+  --login-paper: #fbfcf8;
+  --login-ink: #162820;
+  --login-muted: #53645a;
+  --login-green: #064e3b;
+  --login-rule: #d9e2d7;
+  display: block;
+  min-height: 100dvh;
+  background: var(--login-canvas);
+}
+
 .login-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
   min-height: 100dvh;
-  background: var(--white);
+  max-width: 1440px;
+  margin-inline: auto;
+  background: var(--login-paper);
+  color: var(--login-ink);
 }
 
 .login-photo {
@@ -12,32 +25,33 @@
 
 .login-panel {
   display: grid;
-  align-items: center;
   justify-items: center;
+  align-items: start;
   min-width: 0;
-  padding: 32px 20px;
+  padding: 28px 24px 36px;
 }
 
 .login-content {
-  width: min(100%, 400px);
+  width: min(100%, 376px);
 }
 
 .login-brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--text-primary);
-  margin-bottom: clamp(28px, 5vh, 48px);
+  padding-bottom: 20px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--login-rule);
 }
 
 .login-brand-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
-  height: 44px;
-  border-radius: var(--radius);
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 12px;
   color: var(--white);
-  background: var(--accent-deep);
+  background: var(--login-green);
 }
 
 .login-brand strong {
@@ -45,15 +59,15 @@
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 1.125rem;
   font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -.025em;
+  letter-spacing: -.035em;
+  line-height: 1.2;
 }
 
 .login-brand div span,
 .login-heading p,
 .login-help,
 .login-divider {
-  color: var(--text-tertiary);
+  color: var(--login-muted);
 }
 
 .login-brand div span,
@@ -67,16 +81,19 @@
 }
 
 .login-heading h1 {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+  color: var(--login-ink);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
-  font-size: clamp(1.875rem, 4vw, 2.5rem);
-  line-height: 1.16;
-  letter-spacing: -.045em;
+  font-size: clamp(2rem, 1.1rem + 2.7vw, 3.125rem);
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  text-wrap: balance;
 }
 
 .login-heading p {
   font-size: .9375rem;
+  text-wrap: pretty;
 }
 
 .login-fields {
@@ -92,11 +109,16 @@
 
 .login-fields .form-control {
   min-height: 48px;
+  background: var(--white);
   font-size: 1rem;
 }
 
+.login-fields .form-control:disabled {
+  background: var(--gray-100);
+}
+
 .login-fields .form-label {
-  color: var(--text-primary);
+  color: var(--login-ink);
   font-size: .8125rem;
 }
 
@@ -113,7 +135,7 @@
   inset: 0 0 0 auto;
   width: 48px;
   height: 48px;
-  color: var(--text-secondary);
+  color: var(--login-muted);
 }
 
 .login-password .login-password-toggle:focus-visible {
@@ -123,6 +145,15 @@
 .login-submit {
   width: 100%;
   min-height: 48px;
+}
+
+.login-panel .login-submit.btn-primary {
+  background: var(--login-green);
+  box-shadow: none;
+}
+
+.login-panel .login-submit.btn-primary:hover:not(:disabled) {
+  background: var(--accent-dark);
 }
 
 .login-fields .login-submit {
@@ -141,15 +172,23 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--border-default);
+  background: var(--login-rule);
 }
 
 .login-error {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  background: var(--danger-light);
+  color: #991b1b;
   font-size: .875rem;
+}
+
+.login-sso-error {
+  margin-top: 8px;
 }
 
 .login-error lucide-icon {
@@ -158,9 +197,8 @@
 
 .login-help {
   margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .login-panel button:focus-visible {
@@ -169,19 +207,35 @@
 }
 
 @media (min-width: 900px) {
+  :host {
+    --login-gutter: clamp(20px, 3vw, 48px);
+    display: grid;
+    align-items: center;
+    padding: var(--login-gutter);
+  }
+
   .login-page {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    padding: 16px;
+    grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+    min-height: min(740px, calc(100dvh - var(--login-gutter) - var(--login-gutter)));
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--login-rule);
+    border-radius: 28px;
+  }
+
+  .login-panel {
+    align-items: center;
+    padding: clamp(28px, 4vw, 64px);
+  }
+
+  .login-brand {
+    margin-bottom: 32px;
   }
 
   .login-photo {
     display: block;
-    border-radius: var(--radius-xl);
-    background: var(--accent-deep) url('/assets/login-farmacia.jpg') center / cover no-repeat;
-  }
-
-  .login-panel {
-    padding: 48px 40px;
+    border-radius: 16px;
+    background: var(--login-green) url('/assets/login-farmacia.jpg') center 55% / cover no-repeat;
   }
 }
 

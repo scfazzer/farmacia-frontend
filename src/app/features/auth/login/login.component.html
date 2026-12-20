@@ -1,6 +1,4 @@
 <main class="login-page">
-  <div class="login-photo" aria-hidden="true"></div>
-
   <section class="login-panel" aria-labelledby="login-title">
     <div class="login-content">
       <div class="login-brand">
@@ -13,28 +11,30 @@
 
       <header class="login-heading">
         <h1 id="login-title">Iniciar sesión</h1>
-        <p>Accede al sistema de tu farmacia.</p>
+        <p>Usa la cuenta de tu farmacia para ingresar.</p>
       </header>
 
-      @if (error()) {
-        <div class="alert alert-danger login-error" role="alert">
-          <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
-          <span>{{ error() }}</span>
-        </div>
-      }
-
       @if (keycloakEnabled) {
-        <button type="button" class="btn btn-primary login-submit" (click)="onSsoLogin()" [disabled]="loading() || ssoLoading()">
+        <button type="button" class="btn btn-primary login-submit" (click)="onSsoLogin()"
+          [disabled]="loading() || ssoLoading()" [attr.aria-busy]="ssoLoading()"
+          [attr.aria-describedby]="ssoError() ? 'login-sso-error' : null">
           @if (ssoLoading()) {
             <span class="spinner spinner-sm" aria-hidden="true"></span> Abriendo Keycloak…
           } @else {
             <lucide-icon [img]="ShieldCheck" [size]="18" aria-hidden="true" /> Continuar con Keycloak
           }
         </button>
+        @if (ssoError()) {
+          <div class="login-error login-sso-error" id="login-sso-error" role="alert">
+            <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
+            <span>{{ ssoError() }}</span>
+          </div>
+        }
         <p class="login-divider">O usa tu cuenta local</p>
       }
 
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" [attr.aria-busy]="loading()" novalidate>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" [attr.aria-busy]="loading()"
+        [attr.aria-describedby]="error() ? 'login-local-error' : null" novalidate>
         <fieldset class="login-fields" [disabled]="loading() || ssoLoading()">
           <div class="form-group">
             <label class="form-label" for="username">Nombre de usuario</label>
@@ -71,6 +71,13 @@
             }
           </div>
 
+          @if (error()) {
+            <div class="login-error" id="login-local-error" role="alert">
+              <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
+              <span>{{ error() }}</span>
+            </div>
+          }
+
           <button type="submit" class="btn login-submit" [class.btn-primary]="!keycloakEnabled" [class.btn-secondary]="keycloakEnabled">
             @if (loading()) {
               <span class="spinner spinner-sm" aria-hidden="true"></span> Verificando acceso…
@@ -84,4 +91,5 @@
       <p class="login-help">Si necesitas ayuda con tu acceso, contacta al administrador de tu farmacia.</p>
     </div>
   </section>
+  <div class="login-photo" aria-hidden="true"></div>
 </main>
