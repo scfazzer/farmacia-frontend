@@ -174,10 +174,10 @@
             <!-- Buscador y catálogo rápido -->
             <div class="pos-catalog-box">
               <div class="pos-catalog-head">
-                <span class="pos-section-title">Catálogo rápido</span>
+                <label class="pos-section-title" for="pos-catalog-search">Catálogo rápido</label>
                 <div class="search-bar pos-search-bar">
                   <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-                  <input type="text" class="search-input pos-search-input" placeholder="Buscar por nombre o principio activo..." [value]="posSearch()" (input)="onPosSearch($event)">
+                  <input id="pos-catalog-search" type="text" class="search-input pos-search-input" placeholder="Buscar por nombre o principio activo..." [value]="posSearch()" (input)="onPosSearch($event)">
                 </div>
               </div>
               <div class="pos-quick-grid">
@@ -465,6 +465,28 @@
             <span>Una vez salida la mercadería no hay cambios ni devoluciones.</span>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Confirmar anulación de venta -->
+@if (showConfirmAnular()) {
+  <div class="modal-overlay" (click)="cancelAnular()" (keydown.escape)="cancelAnular()">
+    <div class="modal modal-confirm" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+      <div class="modal-body modal-confirm-body">
+        <div class="icon-box-danger">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="26" class="text-danger"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        </div>
+        <h2 class="modal-confirm-title">¿Anular venta #{{ anulandoId()?.toString()?.padStart(4, '0') }}?</h2>
+        <p class="modal-confirm-desc">Esta acción marcará la boleta como anulada y repondrá el stock de los medicamentos vendidos.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cancelAnular()">Cancelar</button>
+        <button type="button" class="btn btn-danger" (click)="doAnular()" [disabled]="anulando()">
+          @if (anulando()) { <div class="spinner spinner-sm"></div> }
+          Anular venta
+        </button>
       </div>
     </div>
   </div>

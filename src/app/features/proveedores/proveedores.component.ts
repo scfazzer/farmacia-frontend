@@ -1,14 +1,17 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { toast } from 'ngx-sonner';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
+export type ProveedorSortKey = 'nombre' | 'ruc';
+
 @Component({
   selector: 'app-proveedores',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NavIconComponent],
+  imports: [CommonModule, ReactiveFormsModule, NavIconComponent, A11yModule],
   templateUrl: './proveedores.component.html',
   styleUrls: ['./proveedores.component.css']
 })
@@ -17,7 +20,26 @@ export class ProveedoresComponent implements OnInit {
   loading = signal(true); saving = signal(false);
   showModal = signal(false); editingId = signal<number|null>(null);
   error = signal(''); success = signal('');
+  sortKey = signal<ProveedorSortKey | null>(null);
+  sortDir = signal<'asc' | 'desc'>('asc');
   form!: FormGroup;
+
+  sortedItems = computed(() => {
+    const list = this.items();
+    const key = this.sortKey();
+    if (!key) return list;
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => a[key].localeCompare(b[key]) * dir);
+  });
+
+  toggleSort(key: ProveedorSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set('asc');
+    }
+  }
 
   constructor(private svc: ProveedorService, private fb: FormBuilder) {}
 

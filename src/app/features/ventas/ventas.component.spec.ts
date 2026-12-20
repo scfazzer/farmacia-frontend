@@ -77,10 +77,11 @@ describe('VentasComponent', () => {
     component.verDetalle(VENTA);
     expect(component.showDetalle()).toBe(true);
 
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
     component.anular(10);
+    expect(component.showConfirmAnular()).toBe(true);
+    component.doAnular();
     expect(ventaMock.anular).toHaveBeenCalledWith(10);
-    confirmSpy.mockRestore();
+    expect(component.showConfirmAnular()).toBe(false);
   });
 
   it('sorts sales by id, total and date', () => {

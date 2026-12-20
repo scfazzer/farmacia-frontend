@@ -13,16 +13,45 @@
   @if (success()) { <div class="alert alert-success mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
 
   @if (loading()) {
-    <div class="loading-block"><div class="spinner"></div></div>
+    <div class="card">
+      <div class="skeleton-table">
+        @for (row of [1,2,3,4,5]; track row) {
+          <div class="skeleton-row">
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+          </div>
+        }
+      </div>
+    </div>
   } @else {
     <div class="card">
       <div class="table-wrapper">
         <table class="table">
           <thead>
-            <tr><th>Proveedor</th><th>RUC</th><th>Contacto</th><th>Dirección</th><th>Estado</th><th>Acciones</th></tr>
+            <tr>
+              <th>
+                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'nombre'" (click)="toggleSort('nombre')">
+                  Proveedor
+                  <span class="th-sort-arrow">{{ sortKey() === 'nombre' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'ruc'" (click)="toggleSort('ruc')">
+                  RUC
+                  <span class="th-sort-arrow">{{ sortKey() === 'ruc' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+              </th>
+              <th>Contacto</th>
+              <th>Dirección</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
           </thead>
           <tbody>
-            @for (p of items(); track p.id) {
+            @for (p of sortedItems(); track p.id) {
               <tr>
                 <td class="text-bold">{{ p.nombre }}</td>
                 <td style="font-family:monospace;font-size:.875rem">{{ p.ruc }}</td>
@@ -32,7 +61,7 @@
                 </td>
                 <td style="font-size:.82rem;color:var(--gray-600);max-width:180px">{{ p.direccion || '—' }}</td>
                 <td>
-                  <button class="badge" style="cursor:pointer;border:none" [class.badge-success]="p.activo" [class.badge-gray]="!p.activo" (click)="toggleEstado(p)">
+                  <button class="badge badge-toggle" [class.badge-success]="p.activo" [class.badge-gray]="!p.activo" (click)="toggleEstado(p)">
                     {{ p.activo ? 'Activo' : 'Inactivo' }}
                   </button>
                 </td>
@@ -51,8 +80,8 @@
 </div>
 
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <div class="modal" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2>{{ editingId() ? 'Editar Proveedor' : 'Nuevo Proveedor' }}</h2>
         <button class="btn btn-ghost btn-icon" (click)="closeModal()">
@@ -60,7 +89,7 @@
         </button>
       </div>
       <div class="modal-body">
-        @if (error()) { <div class="alert alert-danger" class="mb-14">{{ error() }}</div> }
+        @if (error()) { <div class="alert alert-danger mb-14">{{ error() }}</div> }
         <form [formGroup]="form">
           <div class="form-grid">
             <div class="form-group col-span-2">

@@ -1,14 +1,17 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { toast } from 'ngx-sonner';
 import { ClienteService, ClienteResponse, ClienteRequest } from '../../core/services/cliente.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
+export type ClienteSortKey = 'nombre' | 'dni';
+
 @Component({
   selector: 'app-clientes',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatePipe, NavIconComponent],
+  imports: [CommonModule, ReactiveFormsModule, DatePipe, NavIconComponent, A11yModule],
   templateUrl: './clientes.component.html',
   styleUrls: ['./clientes.component.css']
 })
@@ -20,6 +23,8 @@ export class ClientesComponent implements OnInit {
   editingId = signal<number|null>(null); changingId = signal<number|null>(null);
   error = signal(''); success = signal('');
   searchQ = signal('');
+  sortKey = signal<ClienteSortKey | null>(null);
+  sortDir = signal<'asc' | 'desc'>('asc');
   form!: FormGroup;
 
   constructor(private svc: ClienteService, private fb: FormBuilder) {}
@@ -44,11 +49,26 @@ export class ClientesComponent implements OnInit {
 
   filter(): void {
     const q = this.searchQ().toLowerCase();
-    if (!q) { this.filtered.set(this.items()); return; }
-    this.filtered.set(this.items().filter(c =>
+    let list = !q ? this.items() : this.items().filter(c =>
       c.nombre.toLowerCase().includes(q) || c.dni.includes(q) ||
       (c.email || '').toLowerCase().includes(q)
-    ));
+    );
+    const key = this.sortKey();
+    if (key) {
+      const dir = this.sortDir() === 'asc' ? 1 : -1;
+      list = [...list].sort((a, b) => a[key].localeCompare(b[key]) * dir);
+    }
+    this.filtered.set(list);
+  }
+
+  toggleSort(key: ClienteSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set('asc');
+    }
+    this.filter();
   }
 
   onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(); }

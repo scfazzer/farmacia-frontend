@@ -1,1 +1,49 @@
-
+.user-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.user-card {
+  padding: 22px;
+  transition: transform .18s cubic-bezier(.23,1,.32,1), box-shadow .18s ease, border-color .18s ease;
+}
+.user-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  border-color: var(--border-default);
+}
+.user-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.user-avatar-lg {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+.user-avatar-lg.is-admin {
+  background: var(--accent-light);
+  color: var(--accent-dark);
+}
+.user-card-name {
+  font-weight: 700;
+  font-size: .95rem;
+  color: var(--gray-900);
+}
+.user-card-rolebadge { margin-left: auto; }
+.user-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

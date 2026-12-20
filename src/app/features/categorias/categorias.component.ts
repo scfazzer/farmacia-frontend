@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { toast } from 'ngx-sonner';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
@@ -8,7 +9,7 @@ import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.comp
 @Component({
   selector: 'app-categorias',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NavIconComponent],
+  imports: [CommonModule, ReactiveFormsModule, NavIconComponent, A11yModule],
   templateUrl: './categorias.component.html',
   styleUrls: ['./categorias.component.css']
 })

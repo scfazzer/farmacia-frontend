@@ -25,6 +25,8 @@ export class VentasComponent implements OnInit {
   clientes = signal<ClienteResponse[]>([]);
   loading  = signal(true); saving = signal(false);
   showModal = signal(false); showDetalle = signal(false);
+  showConfirmAnular = signal(false); anulandoId = signal<number | null>(null);
+  anulando = signal(false);
   ventaDetalle = signal<VentaResponse|null>(null);
   error = signal(''); success = signal('');
   searchQ = signal(''); filterEstado = signal('');
@@ -264,13 +266,31 @@ export class VentasComponent implements OnInit {
   verDetalle(v: VentaResponse): void { this.ventaDetalle.set(v); this.showDetalle.set(true); }
 
   anular(id: number): void {
-    if (!confirm('¿Anular esta venta?')) return;
+    this.anulandoId.set(id);
+    this.showConfirmAnular.set(true);
+  }
+
+  cancelAnular(): void {
+    this.showConfirmAnular.set(false);
+    this.anulandoId.set(null);
+  }
+
+  doAnular(): void {
+    const id = this.anulandoId();
+    if (id === null || this.anulando()) return;
+    this.anulando.set(true);
     this.svc.anular(id).subscribe({
       next: () => {
+        this.anulando.set(false);
+        this.showConfirmAnular.set(false);
+        this.anulandoId.set(null);
         toast.success(`Venta #${id.toString().padStart(4, '0')} anulada`);
         this.cargar();
       },
-      error: () => toast.error('No se pudo anular la venta.')
+      error: () => {
+        this.anulando.set(false);
+        toast.error('No se pudo anular la venta.');
+      }
     });
   }
 
