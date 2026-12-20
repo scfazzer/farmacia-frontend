@@ -145,29 +145,60 @@
 
       <div class="card chart-card">
         <div class="card-header">
-          <div>
-            <h3 class="card-header-title">Estado del inventario</h3>
-            <p class="card-sub">Distribución de stock y vencimientos</p>
+          <div class="alert-tabs" role="tablist" aria-label="Resumen de inventario y rotación">
+            <button type="button" class="alert-tab" [class.is-active]="insightTab() === 'inventario'" (click)="insightTab.set('inventario')">
+              Inventario
+            </button>
+            <button type="button" class="alert-tab" [class.is-active]="insightTab() === 'top'" (click)="insightTab.set('top')">
+              Top 5 vendidos
+            </button>
           </div>
-          <a routerLink="/medicamentos" class="btn btn-ghost btn-sm">Catálogo →</a>
+          <a [routerLink]="insightTab() === 'inventario' ? '/medicamentos' : '/ventas'" class="btn btn-ghost btn-sm">
+            {{ insightTab() === 'inventario' ? 'Catálogo →' : 'Ventas →' }}
+          </a>
         </div>
-        <div class="chart-card-body">
-          <app-donut-chart
-            [segments]="inventarioSegments()"
-            [centerValue]="data()!.totalMedicamentos.toString()"
-            centerLabel="productos"
-            [size]="140"
-          />
-          <div class="donut-legend">
-            @for (seg of inventarioSegments(); track seg.label) {
-              <div class="donut-legend-item">
-                <span class="donut-legend-dot" [style.background]="seg.colorVar"></span>
-                <span class="donut-legend-label">{{ seg.label }}</span>
-                <span class="donut-legend-value">{{ seg.value }}</span>
-              </div>
-            }
+        @if (insightTab() === 'inventario') {
+          <div class="chart-card-body">
+            <app-donut-chart
+              [segments]="inventarioSegments()"
+              [centerValue]="data()!.totalMedicamentos.toString()"
+              centerLabel="productos"
+              [size]="136"
+            />
+            <div class="donut-legend">
+              @for (seg of inventarioSegments(); track seg.label) {
+                <div class="donut-legend-item">
+                  <span class="donut-legend-dot" [style.background]="seg.colorVar"></span>
+                  <span class="donut-legend-label">{{ seg.label }}</span>
+                  <span class="donut-legend-value">{{ seg.value }}</span>
+                </div>
+              }
+            </div>
           </div>
-        </div>
+        } @else {
+          @if (topMedicamentos().length === 0) {
+            <div class="empty-state mini-empty">
+              <p class="mini-empty-text">Registra ventas con productos para visualizar el ranking de mayor rotación.</p>
+            </div>
+          } @else {
+            <div class="bar-chart-body">
+              @if (topMedicamentosChartOptions(); as topOpts) {
+                <apx-chart
+                  [series]="topOpts.series"
+                  [chart]="topOpts.chart"
+                  [xaxis]="topOpts.xaxis"
+                  [yaxis]="topOpts.yaxis"
+                  [dataLabels]="topOpts.dataLabels"
+                  [plotOptions]="topOpts.plotOptions"
+                  [fill]="topOpts.fill"
+                  [grid]="topOpts.grid"
+                  [tooltip]="topOpts.tooltip"
+                  [colors]="topOpts.colors"
+                />
+              }
+            </div>
+          }
+        }
       </div>
     </div>
 

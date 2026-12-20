@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -34,12 +35,9 @@ export class MedicamentosComponent implements OnInit {
   recetaFiltro = signal('');
   sortKey = signal<MedSortKey | null>(null);
   sortDir = signal<'asc' | 'desc'>('asc');
+  private readonly allItemsForSort = signal<MedicamentoResponse[] | null>(null);
 
-  sortedItems = computed(() => {
-    const list = this.items();
-    const key = this.sortKey();
-    if (!key) return list;
-    const dir = this.sortDir() === 'asc' ? 1 : -1;
+  private sortList(list: MedicamentoResponse[], key: MedSortKey, dir: 1 | -1): MedicamentoResponse[] {
     return [...list].sort((a, b) => {
       if (key === 'nombre') return a.nombre.localeCompare(b.nombre) * dir;
       if (key === 'stock') return (a.stock - b.stock) * dir;
@@ -48,6 +46,21 @@ export class MedicamentosComponent implements OnInit {
       const tb = b.fechaVencimiento ? new Date(b.fechaVencimiento).getTime() : Number.MAX_SAFE_INTEGER;
       return (ta - tb) * dir;
     });
+  }
+
+  sortedItems = computed(() => {
+    const key = this.sortKey();
+    const full = this.allItemsForSort();
+    if (key && full) {
+      const dir = this.sortDir() === 'asc' ? 1 : -1;
+      const ordered = this.sortList(full, key, dir);
+      const start = this.pagina() * this.tamanio;
+      return ordered.slice(start, start + this.tamanio);
+    }
+    const list = this.items();
+    if (!key) return list;
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    return this.sortList(list, key, dir);
   });
 
   toggleSort(key: MedSortKey): void {
@@ -57,10 +70,19 @@ export class MedicamentosComponent implements OnInit {
       this.sortKey.set(key);
       this.sortDir.set('asc');
     }
+    this.pagina.set(0);
+    // Solo pedimos la lista completa cuando el servidor tiene más registros que los ya cargados
+    if (this.totalPag() > 1 && this.total() > this.items().length && !this.allItemsForSort()) {
+      this.cargar(this.searchTerm());
+    }
   }
 
   exportCsv(): void {
-    const rows = this.sortedItems();
+    const key = this.sortKey();
+    const full = this.allItemsForSort();
+    const rows = key && full
+      ? this.sortList(full, key, this.sortDir() === 'asc' ? 1 : -1)
+      : this.sortedItems();
     if (rows.length === 0) {
       toast.info('No hay medicamentos para exportar');
       return;
@@ -91,6 +113,7 @@ export class MedicamentosComponent implements OnInit {
     toast.success(`Exportados ${rows.length} medicamento(s) a CSV`);
   }
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly search$ = new Subject<void>();
   private carga?: Subscription;
   form!: FormGroup;
@@ -111,6 +134,10 @@ export class MedicamentosComponent implements OnInit {
       categoriaId: [null, Validators.required],
       proveedorId: [null, Validators.required]
     });
+    const initialQ = this.route?.snapshot.queryParamMap.get('q')?.trim() || '';
+    if (initialQ) {
+      this.searchTerm.set(initialQ);
+    }
     this.cargar();
     this.catSvc.listar().subscribe(c => this.categorias.set(c));
     this.provSvc.listar().subscribe(p => this.proveedores.set(p));
@@ -124,15 +151,31 @@ export class MedicamentosComponent implements OnInit {
     const categoria = this.categoriaFiltro();
     const proveedor = this.proveedorFiltro();
     const receta = this.recetaFiltro();
+    const sortActive = !!this.sortKey();
+    const fetchPage = sortActive ? 0 : this.pagina();
+    const fetchSize = sortActive ? 1000 : this.tamanio;
     const obs = q || categoria || proveedor || receta
-      ? this.svc.buscar(q || undefined, this.pagina(), this.tamanio, {
+      ? this.svc.buscar(q || undefined, fetchPage, fetchSize, {
           categoriaId: categoria ? Number(categoria) : undefined,
           proveedorId: proveedor ? Number(proveedor) : undefined,
           requiereReceta: receta ? receta === 'true' : undefined,
         })
-      : this.svc.listar(this.pagina(), this.tamanio);
+      : this.svc.listar(fetchPage, fetchSize);
     this.carga = obs.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => { this.items.set(r.contenido); this.total.set(r.totalElementos); this.totalPag.set(r.totalPaginas); this.loading.set(false); },
+      next: r => {
+        if (sortActive) {
+          this.allItemsForSort.set(r.contenido);
+          this.items.set(r.contenido);
+          this.total.set(r.contenido.length);
+          this.totalPag.set(Math.max(1, Math.ceil(r.contenido.length / this.tamanio)));
+        } else {
+          this.allItemsForSort.set(null);
+          this.items.set(r.contenido);
+          this.total.set(r.totalElementos);
+          this.totalPag.set(r.totalPaginas);
+        }
+        this.loading.set(false);
+      },
       error: () => { this.error.set('Error al cargar.'); this.loading.set(false); }
     });
   }
@@ -184,10 +227,17 @@ export class MedicamentosComponent implements OnInit {
     });
   }
 
-  ir(p: number): void { if (p < 0 || p >= this.totalPag()) return; this.pagina.set(p); this.cargar(this.searchTerm()); }
+  ir(p: number): void {
+    if (p < 0 || p >= this.totalPag()) return;
+    this.pagina.set(p);
+    // Cuando hay ordenamiento global en memoria, no hace falta volver a consultar al backend
+    if (this.sortKey() && this.allItemsForSort()) return;
+    this.cargar(this.searchTerm());
+  }
   pages(): number[] { return Array.from({ length: Math.min(this.totalPag(), 7) }, (_, i) => i); }
   stockPct(m: MedicamentoResponse): number { if (!m.stockMinimo) return 100; return Math.min(100, Math.round((m.stock / (m.stockMinimo * 4)) * 100)); }
   stockClass(m: MedicamentoResponse): string { const p = this.stockPct(m); return p <= 25 ? 'danger' : p <= 50 ? 'warn' : 'ok'; }
   diasVencer(f: string): number { return Math.ceil((new Date(f).getTime() - Date.now()) / 86400000); }
+  esVencido(f?: string): boolean { return !!f && this.diasVencer(f) < 0; }
   get f() { return this.form.controls; }
 }

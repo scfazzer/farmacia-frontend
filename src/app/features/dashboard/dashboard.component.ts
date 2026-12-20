@@ -47,6 +47,7 @@ export class DashboardComponent implements OnInit {
   porVencer      = signal<MedicamentoResponse[]>([]);
   ventas         = signal<VentaResponse[]>([]);
   alertTab       = signal<'vencer' | 'stock'>('vencer');
+  insightTab     = signal<'inventario' | 'top'>('inventario');
   loading        = signal(true);
   error          = signal("");
   today          = new Date();
@@ -57,7 +58,11 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void { this.cargar(); }
 
   irABuscarMedicamento(): void {
-    this.router.navigate(['/medicamentos']).catch(() => {
+    const q = this.busquedaHeader.trim();
+    const nav = q
+      ? this.router.navigate(['/medicamentos'], { queryParams: { q } })
+      : this.router.navigate(['/medicamentos']);
+    nav.catch(() => {
       toast.error('No se pudo abrir el catálogo de medicamentos.');
     });
   }
@@ -190,6 +195,94 @@ export class DashboardComponent implements OnInit {
           formatter: (val: number, opts: { dataPointIndex: number }) => {
             const pt = pts[opts.dataPointIndex];
             return `S/. ${val.toFixed(2)} (${pt?.count ?? 0} venta${pt?.count === 1 ? '' : 's'})`;
+          }
+        }
+      }
+    };
+  });
+
+  topMedicamentos = computed<{ nombre: string; cantidad: number; total: number }[]>(() => {
+    const map = new Map<string, { nombre: string; cantidad: number; total: number }>();
+    for (const v of this.ventas()) {
+      if (v.estado !== 'COMPLETADA' || !v.detalles) continue;
+      for (const d of v.detalles) {
+        const key = d.medicamentoNombre || `Item #${d.medicamentoId}`;
+        const prev = map.get(key) ?? { nombre: key, cantidad: 0, total: 0 };
+        prev.cantidad += d.cantidad || 0;
+        prev.total += d.subtotal || 0;
+        map.set(key, prev);
+      }
+    }
+    return Array.from(map.values())
+      .sort((a, b) => b.cantidad - a.cantidad)
+      .slice(0, 5);
+  });
+
+  topMedicamentosChartOptions = computed<SalesChartOptions>(() => {
+    const top = this.topMedicamentos();
+    return {
+      series: [{ name: 'Unidades vendidas', data: top.map(t => t.cantidad) }],
+      chart: {
+        type: 'bar',
+        height: 220,
+        toolbar: { show: false },
+        fontFamily: 'Inter, sans-serif',
+        animations: { enabled: true, speed: 450 }
+      },
+      colors: ['#047857'],
+      plotOptions: {
+        bar: {
+          horizontal: true,
+          borderRadius: 6,
+          borderRadiusApplication: 'end',
+          barHeight: '56%'
+        }
+      },
+      fill: {
+        type: 'gradient',
+        gradient: {
+          shade: 'light',
+          type: 'horizontal',
+          shadeIntensity: 0.15,
+          gradientToColors: ['#34d399'],
+          inverseColors: false,
+          opacityFrom: 1,
+          opacityTo: 0.9,
+          stops: [0, 100]
+        }
+      },
+      dataLabels: {
+        enabled: true,
+        style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] },
+        formatter: (val: number | string) => `${val} u.`
+      },
+      grid: {
+        borderColor: 'rgba(6, 78, 59, 0.08)',
+        strokeDashArray: 4,
+        xaxis: { lines: { show: true } },
+        yaxis: { lines: { show: false } },
+        padding: { top: 0, right: 16, bottom: 0, left: 4 }
+      },
+      xaxis: {
+        categories: top.map(t => t.nombre),
+        axisBorder: { show: false },
+        axisTicks: { show: false },
+        labels: {
+          style: { colors: '#5f736a', fontSize: '11px' }
+        }
+      },
+      yaxis: {
+        labels: {
+          style: { colors: '#31413a', fontSize: '11px', fontWeight: 600 },
+          maxWidth: 180
+        }
+      },
+      tooltip: {
+        theme: 'dark',
+        y: {
+          formatter: (val: number, opts: { dataPointIndex: number }) => {
+            const item = top[opts.dataPointIndex];
+            return `${val} unidad(es) · S/. ${(item?.total ?? 0).toFixed(2)}`;
           }
         }
       }

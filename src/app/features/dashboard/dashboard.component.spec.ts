@@ -122,4 +122,33 @@ describe('DashboardComponent', () => {
       notification.mockRestore();
     }
   });
+
+  it('sends query param on search and computes topMedicamentos', () => {
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.busquedaHeader = 'paracetamol';
+    component.irABuscarMedicamento();
+    expect(navigate).toHaveBeenCalledWith(['/medicamentos'], { queryParams: { q: 'paracetamol' } });
+
+    component.ventas.set([
+      {
+        ...venta(1, 20, 30),
+        detalles: [
+          { id: 1, medicamentoId: 1, medicamentoNombre: 'Paracetamol', cantidad: 4, precioUnitario: 5, subtotal: 20 },
+          { id: 2, medicamentoId: 2, medicamentoNombre: 'Ibuprofeno', cantidad: 2, precioUnitario: 5, subtotal: 10 },
+        ],
+      } as never,
+      {
+        ...venta(2, 20, 50, 'ANULADA'),
+        detalles: [
+          { id: 3, medicamentoId: 3, medicamentoNombre: 'Anulado', cantidad: 10, precioUnitario: 5, subtotal: 50 },
+        ],
+      } as never,
+    ]);
+
+    expect(component.topMedicamentos()).toEqual([
+      { nombre: 'Paracetamol', cantidad: 4, total: 20 },
+      { nombre: 'Ibuprofeno', cantidad: 2, total: 10 },
+    ]);
+    expect(component.topMedicamentosChartOptions().series[0].data).toEqual([4, 2]);
+  });
 });

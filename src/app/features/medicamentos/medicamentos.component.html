@@ -111,7 +111,7 @@
           </thead>
           <tbody>
             @for (m of sortedItems(); track m.id) {
-              <tr>
+              <tr [class.row-expired]="esVencido(m.fechaVencimiento)">
                 <td>
                   <div style="font-weight:600;color:var(--gray-900)">{{ m.nombre }}</div>
                   <div class="text-xs">{{ m.principioActivo }} · {{ m.presentacion }}</div>
@@ -143,8 +143,12 @@
                     <div [class.text-danger]="diasVencer(m.fechaVencimiento) <= 30" [class.text-warning]="diasVencer(m.fechaVencimiento) > 30 && diasVencer(m.fechaVencimiento) <= 90">
                       {{ m.fechaVencimiento | date:'dd/MM/yyyy' }}
                     </div>
-                    @if (diasVencer(m.fechaVencimiento) <= 90) {
-                      <div style="font-size:.72rem" [class.text-danger]="diasVencer(m.fechaVencimiento) <= 30">{{ diasVencer(m.fechaVencimiento) }}d restantes</div>
+                    @if (esVencido(m.fechaVencimiento)) {
+                      <span class="badge badge-danger expiry-pill">Vencido · no vendible</span>
+                    } @else if (diasVencer(m.fechaVencimiento) === 0) {
+                      <span class="badge badge-warning expiry-pill">Vence hoy</span>
+                    } @else if (diasVencer(m.fechaVencimiento) <= 90) {
+                      <div class="expiry-sub" [class.text-danger]="diasVencer(m.fechaVencimiento) <= 30">{{ diasVencer(m.fechaVencimiento) }}d restantes</div>
                     }
                   } @else {
                     <span class="text-muted">—</span>

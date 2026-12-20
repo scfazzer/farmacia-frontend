@@ -9,3 +9,20 @@
   width: auto;
   max-width: 100%;
 }
+
+.row-expired {
+  background: #fff5f5;
+}
+.row-expired:hover {
+  background: #fee2e2 !important;
+}
+.row-expired td:first-child {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.expiry-pill {
+  margin-top: 3px;
+  font-size: 0.65rem;
+}
+.expiry-sub {
+  font-size: 0.72rem;
+}

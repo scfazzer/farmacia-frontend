@@ -48,7 +48,9 @@ export class VentasComponent implements OnInit {
       detalles: this.fb.array([])
     });
     this.cargar();
-    this.medSvc.listar(0, 100).subscribe(r => this.medicamentos.set(r.contenido.filter(m => m.activo && m.stock > 0)));
+    this.medSvc.listar(0, 100).subscribe(r =>
+      this.medicamentos.set(r.contenido.filter(m => m.activo && m.stock > 0 && !this.esVencido(m.fechaVencimiento)))
+    );
     this.cliSvc.listar().subscribe(r => this.clientes.set(r.filter(c => c.activo)));
   }
 
@@ -122,7 +124,16 @@ export class VentasComponent implements OnInit {
     this.posSearch.set((e.target as HTMLInputElement).value);
   }
 
+  esVencido(fecha?: string): boolean {
+    if (!fecha) return false;
+    return Math.ceil((new Date(fecha).getTime() - Date.now()) / 86400000) < 0;
+  }
+
   agregarRapido(med: MedicamentoResponse): void {
+    if (this.esVencido(med.fechaVencimiento)) {
+      toast.error(`${med.nombre} está vencido y no se puede vender.`);
+      return;
+    }
     const existingIdx = this.detallesArray.controls.findIndex(c => c.value.medicamentoId == med.id);
     if (existingIdx >= 0) {
       const ctrl = this.detallesArray.at(existingIdx);
@@ -229,6 +240,17 @@ export class VentasComponent implements OnInit {
 
   save(): void {
     if (this.form.invalid || this.saving()) return;
+    const vencido = this.detallesArray.controls.find(ctrl => {
+      const med = this.getMed(ctrl.value.medicamentoId);
+      return this.esVencido(med?.fechaVencimiento);
+    });
+    if (vencido) {
+      const med = this.getMed(vencido.value.medicamentoId);
+      const msg = `${med?.nombre || 'Un medicamento'} está vencido y no se puede vender.`;
+      this.error.set(msg);
+      toast.error(msg);
+      return;
+    }
     if (this.requiereRecetaEnVenta() && !(this.form.value.observacion || '').trim()) {
       const msg = 'Uno o más productos requieren receta médica. Ingresa el N° de receta o médico en Observación.';
       this.error.set(msg);
