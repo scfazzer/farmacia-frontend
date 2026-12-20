@@ -1,0 +1,47 @@
+.donut-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.donut-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donut-track {
+  stroke: var(--gray-100);
+  stroke-width: 11;
+}
+
+.donut-segment {
+  stroke-width: 11;
+  stroke-linecap: butt;
+  transition: stroke-dasharray .4s cubic-bezier(.23,1,.32,1);
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.donut-center-value {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--gray-900);
+  line-height: 1.1;
+}
+
+.donut-center-label {
+  font-size: .64rem;
+  color: var(--gray-500);
+  margin-top: 2px;
+  max-width: 72%;
+}

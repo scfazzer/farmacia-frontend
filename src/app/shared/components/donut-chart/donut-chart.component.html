@@ -1,0 +1,29 @@
+<div class="donut-wrap" [style.width.px]="size()" [style.height.px]="size()">
+  <svg [attr.viewBox]="'0 0 ' + viewBoxSize + ' ' + viewBoxSize" class="donut-svg">
+    <circle
+      class="donut-track"
+      [attr.cx]="viewBoxSize / 2"
+      [attr.cy]="viewBoxSize / 2"
+      [attr.r]="r"
+      fill="none"
+    />
+    @for (seg of renderedSegments(); track seg.label) {
+      <circle
+        class="donut-segment"
+        [attr.cx]="viewBoxSize / 2"
+        [attr.cy]="viewBoxSize / 2"
+        [attr.r]="r"
+        fill="none"
+        [attr.stroke]="seg.colorVar"
+        [attr.stroke-dasharray]="seg.dashArray"
+        [attr.stroke-dashoffset]="seg.dashOffset"
+      />
+    }
+  </svg>
+  @if (centerValue() || centerLabel()) {
+    <div class="donut-center">
+      @if (centerValue()) { <div class="donut-center-value">{{ centerValue() }}</div> }
+      @if (centerLabel()) { <div class="donut-center-label">{{ centerLabel() }}</div> }
+    </div>
+  }
+</div>
