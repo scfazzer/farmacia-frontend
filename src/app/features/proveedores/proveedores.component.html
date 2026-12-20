@@ -95,7 +95,7 @@
         <tbody role="rowgroup">
           @for (p of sortedItems(); track p.id) {
             <tr role="row">
-              <td role="cell" class="supplier-identity">
+              <td class="supplier-identity">
                 <div class="supplier-name">
                   <span class="supplier-symbol"><lucide-icon [img]="Building2" [size]="18" aria-hidden="true" /></span>
                   <div>
@@ -104,7 +104,7 @@
                   </div>
                 </div>
               </td>
-              <td role="cell" class="supplier-contact">
+              <td class="supplier-contact">
                 <span class="supplier-mobile-label" aria-hidden="true">Contacto</span>
                 @if (p.telefono) {
                   <a class="supplier-contact-link" [href]="'tel:' + p.telefono">
@@ -118,11 +118,11 @@
                 }
                 @if (!p.telefono && !p.email) { <span class="supplier-meta">Sin datos de contacto</span> }
               </td>
-              <td role="cell" class="supplier-address">
+              <td class="supplier-address">
                 <span class="supplier-mobile-label" aria-hidden="true">Dirección</span>
                 <span [class.supplier-meta]="!p.direccion">{{ p.direccion || 'Sin dirección' }}</span>
               </td>
-              <td role="cell" class="supplier-state">
+              <td class="supplier-state">
                 <button type="button" class="supplier-status" [class.supplier-status-active]="p.activo"
                   [title]="p.activo ? 'Desactivar proveedor' : 'Activar proveedor'"
                   [attr.aria-label]="(p.activo ? 'Activo. Desactivar a ' : 'Inactivo. Activar a ') + p.nombre"
@@ -131,7 +131,7 @@
                   {{ changingId() === p.id ? 'Actualizando…' : p.activo ? 'Activo' : 'Inactivo' }}
                 </button>
               </td>
-              <td role="cell" class="supplier-actions">
+              <td class="supplier-actions">
                 <button type="button" class="btn btn-ghost supplier-edit" (click)="openEdit(p)"
                   [attr.aria-label]="'Editar proveedor ' + p.nombre">
                   <lucide-icon [img]="Pencil" [size]="16" aria-hidden="true" />

@@ -113,7 +113,7 @@
         <tbody role="rowgroup">
           @for (v of filtered(); track v.id) {
             <tr role="row">
-              <td role="cell" class="sale-ticket">
+              <td class="sale-ticket">
                 <div class="sale-identity">
                   <span class="sale-receipt" aria-hidden="true"><lucide-icon [img]="ReceiptText" [size]="18" /></span>
                   <div>
@@ -122,28 +122,28 @@
                   </div>
                 </div>
               </td>
-              <td role="cell" class="sale-customer">
+              <td class="sale-customer">
                 <span class="sales-mobile-label" aria-hidden="true">Cliente</span>
                 <span>{{ v.clienteNombre || 'Cliente ocasional' }}</span>
                 @if (v.clienteDni) { <span class="sales-meta">DNI {{ v.clienteDni }}</span> }
               </td>
-              <td role="cell" class="sale-items">
+              <td class="sale-items">
                 @if (v.detalles; as detalles) {
                   {{ detalles.length }} {{ detalles.length === 1 ? 'ítem' : 'ítems' }}
                 } @else {
                   0 ítems
                 }
               </td>
-              <td role="cell" class="sale-amount">
+              <td class="sale-amount">
                 <span class="sales-mobile-label" aria-hidden="true">Importe</span>
                 <strong>S/ {{ v.totalVenta | number:'1.2-2' }}</strong>
               </td>
-              <td role="cell" class="sale-status">
+              <td class="sale-status">
                 <span class="badge" [class.badge-success]="v.estado === 'COMPLETADA'" [class.badge-danger]="v.estado === 'ANULADA'">
                   {{ v.estado === 'COMPLETADA' ? 'Completada' : v.estado === 'ANULADA' ? 'Anulada' : v.estado }}
                 </span>
               </td>
-              <td role="cell" class="sale-actions">
+              <td class="sale-actions">
                 <div>
                   <button type="button" class="btn btn-ghost sales-boleta" (click)="verDetalle(v)"
                     [attr.aria-label]="'Ver boleta de la venta ' + v.id">

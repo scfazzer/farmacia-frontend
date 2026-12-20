@@ -85,7 +85,7 @@
         <tbody role="rowgroup">
           @for (c of filtered(); track c.id) {
             <tr role="row">
-              <td role="cell" class="cliente-identity">
+              <td class="cliente-identity">
                 <div class="cliente-ficha">
                   <span class="cliente-initials" aria-hidden="true">{{ initials(c.nombre) }}</span>
                   <div>
@@ -94,13 +94,13 @@
                   </div>
                 </div>
               </td>
-              <td role="cell" class="cliente-contact">
+              <td class="cliente-contact">
                 <span class="cliente-mobile-label" aria-hidden="true">Contacto</span>
                 @if (c.telefono) { <span class="cliente-phone">{{ c.telefono }}</span> }
                 @if (c.email) { <span class="cliente-meta">{{ c.email }}</span> }
                 @if (!c.telefono && !c.email) { <span class="cliente-meta">Sin datos de contacto</span> }
               </td>
-              <td role="cell" class="cliente-details">
+              <td class="cliente-details">
                 <span class="cliente-mobile-label" aria-hidden="true">Dirección y nacimiento</span>
                 @if (c.direccion) { <span>{{ c.direccion }}</span> }
                 @if (c.fechaNacimiento) {
@@ -108,7 +108,7 @@
                 }
                 @if (!c.direccion && !c.fechaNacimiento) { <span class="cliente-meta">Sin datos adicionales</span> }
               </td>
-              <td role="cell" class="cliente-state">
+              <td class="cliente-state">
                 <button type="button" class="cliente-status" [class.cliente-status-active]="c.activo"
                   [attr.aria-label]="c.activo ? 'Activo. Desactivar a ' + c.nombre : 'Inactivo. Activar a ' + c.nombre"
                   [title]="c.activo ? 'Desactivar cliente' : 'Activar cliente'"
@@ -117,7 +117,7 @@
                   {{ changingId() === c.id ? 'Actualizando…' : c.activo ? 'Activo' : 'Inactivo' }}
                 </button>
               </td>
-              <td role="cell" class="cliente-actions">
+              <td class="cliente-actions">
                 <button type="button" class="btn btn-ghost cliente-edit"
                   [attr.aria-label]="'Editar ficha de ' + c.nombre" (click)="openEdit(c)">
                   <lucide-icon [img]="Pencil" [size]="15" aria-hidden="true" />

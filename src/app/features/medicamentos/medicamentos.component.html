@@ -128,7 +128,7 @@
         <tbody role="rowgroup">
           @for (m of sortedItems(); track m.id) {
             <tr role="row">
-              <td role="cell" class="inventory-identity">
+              <td class="inventory-identity">
                 <strong>{{ m.nombre }}</strong>
                 <span class="inventory-meta">{{ m.principioActivo }}{{ m.presentacion ? ' · ' + m.presentacion : '' }}</span>
                 <div class="inventory-tags">
@@ -138,7 +138,7 @@
                   }
                 </div>
               </td>
-              <td role="cell" class="inventory-stock">
+              <td class="inventory-stock">
                 <span class="inventory-mobile-label" aria-hidden="true">Existencias</span>
                 <div class="inventory-stock-number" [class.inventory-critical]="m.stock === 0">
                   <strong>{{ m.stock }}</strong> <span class="inventory-meta">{{ m.stock === 1 ? 'unidad' : 'unidades' }}</span>
@@ -153,14 +153,14 @@
                   <span class="inventory-meta">Mínimo {{ m.stockMinimo }}</span>
                 }
               </td>
-              <td role="cell" class="inventory-price">
+              <td class="inventory-price">
                 <span class="inventory-mobile-label" aria-hidden="true">Precio de venta</span>
                 <strong>S/ {{ m.precioVenta | number:'1.2-2' }}</strong>
                 @if (m.precioCompra != null) {
                   <span class="inventory-meta">Compra S/ {{ m.precioCompra | number:'1.2-2' }}</span>
                 }
               </td>
-              <td role="cell" class="inventory-expiry">
+              <td class="inventory-expiry">
                 <span class="inventory-mobile-label" aria-hidden="true">Vencimiento</span>
                 @if (m.fechaVencimiento) {
                   <strong>{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</strong>
@@ -175,12 +175,12 @@
                   <span class="inventory-meta">Sin fecha</span>
                 }
               </td>
-              <td role="cell" class="inventory-state">
+              <td class="inventory-state">
                 <span class="badge" [class.badge-success]="m.activo" [class.badge-gray]="!m.activo">
                   {{ m.activo ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
-              <td role="cell" class="inventory-row-actions">
+              <td class="inventory-row-actions">
                 <div class="inventory-actions">
                   <button type="button" class="btn btn-ghost btn-icon" title="Editar"
                     [attr.aria-label]="'Editar ' + m.nombre" (click)="openEdit(m)">

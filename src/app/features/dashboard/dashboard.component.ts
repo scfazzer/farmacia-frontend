@@ -98,7 +98,7 @@ export class DashboardComponent implements OnInit {
     const nav = q
       ? this.router.navigate(['/medicamentos'], { queryParams: { q } })
       : this.router.navigate(['/medicamentos']);
-    nav.catch(() => {
+    void nav.catch(() => {
       toast.error('No se pudo abrir el catálogo de medicamentos.');
     });
   }
