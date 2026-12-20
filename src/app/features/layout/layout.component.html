@@ -5,7 +5,12 @@
     <div class="sidebar-brand">
       <a routerLink="/dashboard" class="brand-link">
         <div class="brand-icon">+</div>
-        @if (!collapsed()) { <span class="brand-name">SaludPlus</span> }
+        @if (!collapsed()) {
+          <div class="brand-text">
+            <span class="brand-name">SaludPlus</span>
+            <span class="brand-tag">Gestión Farmacéutica</span>
+          </div>
+        }
       </a>
     </div>
 
@@ -42,6 +47,11 @@
           <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 5A.75.75 0 012.75 9h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 9.75zM2.75 14a.75.75 0 000 1.5h14.5a.75.75 0 000-1.5H2.75z" clip-rule="evenodd"/></svg>
         }
       </button>
+
+      <div class="topbar-status">
+        <span class="topbar-status-dot"></span>
+        <span>Sistema operativo</span>
+      </div>
 
       <div class="topbar-spacer"></div>
 

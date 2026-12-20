@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toast } from 'ngx-sonner';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
@@ -40,10 +41,21 @@ export class CategoriasComponent implements OnInit {
   save(): void {
     if (this.form.invalid || this.saving()) return;
     this.saving.set(true);
-    const obs = this.editingId() ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
+    const isEdit = !!this.editingId();
+    const obs = isEdit ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
     obs.subscribe({
-      next: () => { this.saving.set(false); this.showModal.set(false); this.success.set('Guardado.'); this.cargar(); setTimeout(() => this.success.set(''), 3000); },
-      error: (e) => { this.saving.set(false); this.error.set(e?.error?.mensaje || 'Error.'); }
+      next: () => {
+        this.saving.set(false);
+        this.showModal.set(false);
+        toast.success(isEdit ? 'Categoría actualizada' : 'Categoría creada');
+        this.cargar();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        const msg = e?.error?.mensaje || 'Error al guardar categoría.';
+        this.error.set(msg);
+        toast.error(msg);
+      }
     });
   }
   get f() { return this.form.controls; }

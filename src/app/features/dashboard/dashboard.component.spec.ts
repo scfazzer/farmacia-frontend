@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { VentaService } from '../../core/services/venta.service';
 import { AuthService } from '../../core/services/auth.service';
 import { signal } from '@angular/core';
 
@@ -23,6 +24,7 @@ describe('DashboardComponent', () => {
       providers: [
         provideRouter([]),
         { provide: DashboardService, useValue: dashMock },
+        { provide: VentaService, useValue: { listar: jest.fn().mockReturnValue(of([])) } },
         { provide: AuthService, useValue: { currentUser: signal({ username: 'admin', nombreCompleto: 'Admin', rol: 'ADMIN' }) } },
       ],
     }).compileComponents();

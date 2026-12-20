@@ -6,6 +6,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { KeycloakService } from './core/services/keycloak.service';
 import { provideApiConfiguration } from './api/api-configuration';
 import { environment } from '../environments/environment';
@@ -19,7 +20,7 @@ registerLocaleData(localeEs);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideApiConfiguration(environment.apiUrl.replace(/\/api$/, '')),
     provideAnimations(),
     { provide: LOCALE_ID, useValue: 'es' },

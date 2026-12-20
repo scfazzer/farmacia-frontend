@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toast } from 'ngx-sonner';
 import { UsuarioService, UsuarioResponse } from '../../core/services/usuario.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
@@ -60,13 +61,32 @@ export class UsuariosComponent implements OnInit {
     this.saving.set(true);
     const val = {...this.form.value};
     if (!val.password) delete val.password;
-    const obs = this.editingId() ? this.svc.actualizar(this.editingId()!, val) : this.svc.crear(val);
+    const isEdit = !!this.editingId();
+    const obs = isEdit ? this.svc.actualizar(this.editingId()!, val) : this.svc.crear(val);
     obs.subscribe({
-      next: () => { this.saving.set(false); this.showModal.set(false); this.success.set('Guardado.'); this.cargar(); setTimeout(() => this.success.set(''), 3000); },
-      error: (e) => { this.saving.set(false); this.error.set(e?.error?.mensaje || 'Error.'); }
+      next: () => {
+        this.saving.set(false);
+        this.showModal.set(false);
+        toast.success(isEdit ? 'Usuario actualizado' : 'Usuario creado');
+        this.cargar();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        const msg = e?.error?.mensaje || 'Error al guardar usuario.';
+        this.error.set(msg);
+        toast.error(msg);
+      }
     });
   }
 
-  toggleEstado(u: UsuarioResponse): void { this.svc.cambiarEstado(u.id, !u.activo).subscribe(() => this.cargar()); }
+  toggleEstado(u: UsuarioResponse): void {
+    this.svc.cambiarEstado(u.id, !u.activo).subscribe({
+      next: () => {
+        toast.success(`Usuario ${!u.activo ? 'activado' : 'desactivado'}`);
+        this.cargar();
+      },
+      error: () => toast.error('No se pudo cambiar el estado.')
+    });
+  }
   get f() { return this.form.controls; }
 }

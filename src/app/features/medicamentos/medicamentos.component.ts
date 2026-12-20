@@ -1,17 +1,21 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
+import { toast } from 'ngx-sonner';
 import { MedicamentoService, MedicamentoResponse, MedicamentoRequest } from '../../core/services/medicamento.service';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
 import { debounceTime, Subject, Subscription } from 'rxjs';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
+export type MedSortKey = 'nombre' | 'stock' | 'precioVenta' | 'fechaVencimiento';
+
 @Component({
   selector: 'app-medicamentos',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CurrencyPipe, DatePipe, NavIconComponent],
+  imports: [CommonModule, ReactiveFormsModule, CurrencyPipe, DatePipe, NavIconComponent, A11yModule],
   templateUrl: './medicamentos.component.html',
   styleUrls: ['./medicamentos.component.css']
 })
@@ -28,6 +32,64 @@ export class MedicamentosComponent implements OnInit {
   categoriaFiltro = signal('');
   proveedorFiltro = signal('');
   recetaFiltro = signal('');
+  sortKey = signal<MedSortKey | null>(null);
+  sortDir = signal<'asc' | 'desc'>('asc');
+
+  sortedItems = computed(() => {
+    const list = this.items();
+    const key = this.sortKey();
+    if (!key) return list;
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      if (key === 'nombre') return a.nombre.localeCompare(b.nombre) * dir;
+      if (key === 'stock') return (a.stock - b.stock) * dir;
+      if (key === 'precioVenta') return (a.precioVenta - b.precioVenta) * dir;
+      const ta = a.fechaVencimiento ? new Date(a.fechaVencimiento).getTime() : Number.MAX_SAFE_INTEGER;
+      const tb = b.fechaVencimiento ? new Date(b.fechaVencimiento).getTime() : Number.MAX_SAFE_INTEGER;
+      return (ta - tb) * dir;
+    });
+  });
+
+  toggleSort(key: MedSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set('asc');
+    }
+  }
+
+  exportCsv(): void {
+    const rows = this.sortedItems();
+    if (rows.length === 0) {
+      toast.info('No hay medicamentos para exportar');
+      return;
+    }
+    const headers = ['Nombre', 'Principio Activo', 'Presentacion', 'Categoria', 'Stock', 'Stock Minimo', 'Precio Venta', 'Vencimiento', 'Estado'];
+    const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      headers.join(','),
+      ...rows.map(m => [
+        escape(m.nombre),
+        escape(m.principioActivo),
+        escape(m.presentacion),
+        escape(m.categoriaNombre),
+        m.stock,
+        m.stockMinimo,
+        m.precioVenta.toFixed(2),
+        escape(m.fechaVencimiento || ''),
+        m.activo ? 'Activo' : 'Inactivo'
+      ].join(','))
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `inventario-medicamentos-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exportados ${rows.length} medicamento(s) a CSV`);
+  }
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<void>();
   private carga?: Subscription;
@@ -91,10 +153,21 @@ export class MedicamentosComponent implements OnInit {
   save(): void {
     if (this.form.invalid || this.saving()) return;
     this.saving.set(true);
-    const obs = this.editingId() ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
+    const isEdit = !!this.editingId();
+    const obs = isEdit ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
     obs.subscribe({
-      next: () => { this.saving.set(false); this.showModal.set(false); this.success.set('Guardado correctamente.'); this.cargar(this.searchTerm()); setTimeout(() => this.success.set(''), 3000); },
-      error: (e) => { this.saving.set(false); this.error.set(e?.error?.mensaje || 'Error al guardar.'); }
+      next: () => {
+        this.saving.set(false);
+        this.showModal.set(false);
+        toast.success(isEdit ? 'Medicamento actualizado' : 'Medicamento creado');
+        this.cargar(this.searchTerm());
+      },
+      error: (e) => {
+        this.saving.set(false);
+        const msg = e?.error?.mensaje || 'Error al guardar.';
+        this.error.set(msg);
+        toast.error(msg);
+      }
     });
   }
 
@@ -102,8 +175,12 @@ export class MedicamentosComponent implements OnInit {
   cancelDelete(): void { this.showConfirm.set(false); }
   doDelete(): void {
     this.svc.desactivar(this.deletingId()!).subscribe({
-      next: () => { this.showConfirm.set(false); this.success.set('Desactivado.'); this.cargar(this.searchTerm()); setTimeout(() => this.success.set(''), 3000); },
-      error: () => this.error.set('No se pudo desactivar.')
+      next: () => {
+        this.showConfirm.set(false);
+        toast.success('Medicamento desactivado');
+        this.cargar(this.searchTerm());
+      },
+      error: () => toast.error('No se pudo desactivar el medicamento.')
     });
   }
 

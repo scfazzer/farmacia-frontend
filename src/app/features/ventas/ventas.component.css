@@ -3,15 +3,55 @@
    cantidad es un campo angosto de apoyo, y el botón de quitar queda
    alineado al final — misma lógica de "un foco por fila" del resto
    del sistema, aplicada a un formulario dinámico. */
+.venta-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.venta-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.venta-stat-icon.is-blue    { background: #eff6ff; color: #2563eb; }
+.venta-stat-icon.is-emerald { background: #ecfdf5; color: #059669; }
+.venta-stat-icon.is-violet  { background: #f5f3ff; color: #7c3aed; }
+
+.venta-total-cell {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--gray-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: var(--gray-50);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
 .detalle-row {
   display: grid;
   grid-template-columns: 1fr 100px auto;
   gap: 10px;
   align-items: end;
   margin-bottom: 10px;
-  padding: 12px;
+  padding: 14px;
   background: var(--gray-50);
-  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
 }
 
 .detalle-remove {

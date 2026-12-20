@@ -12,17 +12,32 @@
 
   <!-- Stats rápidas -->
   <div class="stat-grid">
-    <div class="card card-body fade-in-2" style="padding:18px">
-      <div class="eyebrow">Ventas hoy</div>
-      <div class="stat-value stat-value-lg">{{ ventasHoy() }}</div>
+    <div class="card venta-stat-card fade-in-2">
+      <div class="venta-stat-icon is-blue">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3z"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">Ventas hoy</div>
+        <div class="stat-value stat-value-lg">{{ ventasHoy() }}</div>
+      </div>
     </div>
-    <div class="card card-body fade-in-3" style="padding:18px">
-      <div class="eyebrow">Total hoy</div>
-      <div class="stat-value stat-value-lg stat-value-accent">S/. {{ totalHoy() | number:'1.2-2' }}</div>
+    <div class="card venta-stat-card fade-in-3">
+      <div class="venta-stat-icon is-emerald">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v.586a2.75 2.75 0 00-.845 5.217l1.82.728a1.25 1.25 0 01-.465 2.41H8.75a.75.75 0 000 1.5h.5v.5a.75.75 0 001.5 0v-.553a2.75 2.75 0 00.916-5.236l-1.82-.728a1.25 1.25 0 01.465-2.41H11.5a.75.75 0 000-1.5h-.75V5z" clip-rule="evenodd"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">Total hoy</div>
+        <div class="stat-value stat-value-lg stat-value-accent">S/. {{ totalHoy() | number:'1.2-2' }}</div>
+      </div>
     </div>
-    <div class="card card-body fade-in-4" style="padding:18px">
-      <div class="eyebrow">Total ventas</div>
-      <div class="stat-value stat-value-lg">{{ items().length }}</div>
+    <div class="card venta-stat-card fade-in-4">
+      <div class="venta-stat-icon is-violet">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">Total ventas</div>
+        <div class="stat-value stat-value-lg">{{ items().length }}</div>
+      </div>
     </div>
   </div>
 
@@ -44,17 +59,42 @@
     </div>
 
     @if (loading()) {
-      <div class="loading-block"><div class="spinner"></div></div>
+      <div class="skeleton-table">
+        @for (row of [1,2,3,4,5]; track row) {
+          <div class="skeleton-row">
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line"></div>
+          </div>
+        }
+      </div>
     } @else {
       <div class="table-wrapper">
         <table class="table">
           <thead>
             <tr>
-              <th>N° Venta</th>
-              <th>Fecha</th>
+              <th>
+                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'id'" (click)="toggleSort('id')">
+                  N° Venta
+                  <span class="th-sort-arrow">{{ sortKey() === 'id' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'fechaVenta'" (click)="toggleSort('fechaVenta')">
+                  Fecha
+                  <span class="th-sort-arrow">{{ sortKey() === 'fechaVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+              </th>
               <th>Cliente</th>
               <th>Productos</th>
-              <th>Total</th>
+              <th>
+                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'totalVenta'" (click)="toggleSort('totalVenta')">
+                  Total
+                  <span class="th-sort-arrow">{{ sortKey() === 'totalVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+              </th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
@@ -73,7 +113,7 @@
                   }
                 </td>
                 <td><span class="badge badge-info">{{ v.detalles ? v.detalles.length : 0 }} ítem(s)</span></td>
-                <td style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;color:var(--gray-900)">
+                <td class="venta-total-cell">
                   S/. {{ v.totalVenta | number:'1.2-2' }}
                 </td>
                 <td>
@@ -104,8 +144,8 @@
 
 <!-- Modal Nueva Venta -->
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()">
-    <div class="modal modal-xl" (click)="$event.stopPropagation()" style="max-height:92vh">
+  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <div class="modal modal-xl" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()" style="max-height:92vh">
       <div class="modal-header">
         <h2 class="modal-title-icon"><app-nav-icon name="cart" />Nueva Venta</h2>
         <button class="btn btn-ghost btn-icon" (click)="closeModal()">
@@ -178,16 +218,25 @@
 
 <!-- Modal Detalle Venta -->
 @if (showDetalle() && ventaDetalle()) {
-  <div class="modal-overlay" (click)="showDetalle.set(false)">
-    <div class="modal modal-lg" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" (click)="showDetalle.set(false)" (keydown.escape)="showDetalle.set(false)">
+    <div class="modal modal-lg printable-ticket" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2>Venta #{{ ventaDetalle()!.id.toString().padStart(4,'0') }}</h2>
-        <button class="btn btn-ghost btn-icon" (click)="showDetalle.set(false)">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-        </button>
+        <div>
+          <h2>Boleta de Venta #{{ ventaDetalle()!.id.toString().padStart(4,'0') }}</h2>
+          <p class="text-xs">Farmacia SaludPlus · Comprobante interno</p>
+        </div>
+        <div class="row-gap-10 no-print">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="imprimirTicket()">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd"/></svg>
+            Imprimir ticket
+          </button>
+          <button class="btn btn-ghost btn-icon" (click)="showDetalle.set(false)">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+          </button>
+        </div>
       </div>
       <div class="modal-body">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <div class="detail-meta-grid">
           <div>
             <div class="form-label">Cliente</div>
             <div class="text-bold">{{ ventaDetalle()!.clienteNombre || 'Cliente ocasional' }}</div>
@@ -205,7 +254,7 @@
             <span class="badge" [class.badge-success]="ventaDetalle()!.estado==='COMPLETADA'" [class.badge-danger]="ventaDetalle()!.estado==='ANULADA'">{{ ventaDetalle()!.estado }}</span>
           </div>
         </div>
-        <table class="table" class="mb-16">
+        <table class="table mb-16">
           <thead><tr><th>Medicamento</th><th>Cant.</th><th>Precio Unit.</th><th>Subtotal</th></tr></thead>
           <tbody>
             @for (d of ventaDetalle()!.detalles; track d.id) {

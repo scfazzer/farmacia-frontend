@@ -1043,3 +1043,69 @@ textarea {
 .resize-vertical {
   resize: vertical;
 }
+
+/* ── Skeleton loaders ── */
+@keyframes skeletonShimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--gray-100) 25%, #e3ece7 50%, var(--gray-100) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+.skeleton-table {
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 90px;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.skeleton-row:last-child { border-bottom: none; }
+.skeleton-line { height: 14px; border-radius: 6px; }
+.skeleton-line-sm { height: 10px; width: 60%; margin-top: 6px; border-radius: 5px; }
+
+/* ── Cabeceras de tabla ordenables ── */
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color .15s ease;
+}
+.th-sort:hover { color: var(--gray-900); }
+.th-sort.is-active { color: var(--accent-dark); }
+.th-sort-arrow { font-size: 0.72rem; opacity: 0.75; }
+
+/* ── Impresión de boleta / ticket ── */
+@media print {
+  body * { visibility: hidden !important; }
+  .printable-ticket, .printable-ticket * { visibility: visible !important; }
+  .printable-ticket {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 20px !important;
+    background: #ffffff !important;
+  }
+  .no-print { display: none !important; }
+}
