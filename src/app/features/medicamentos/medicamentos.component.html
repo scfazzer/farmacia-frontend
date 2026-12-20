@@ -24,6 +24,7 @@
         @if (!loading() && !loadError()) {
           <p role="status">{{ total() }} {{ total() === 1 ? 'medicamento' : 'medicamentos' }}</p>
         }
+        <a class="inventory-meta" href="assets/creditos-miniaturas.html" target="_blank" rel="noopener">Créditos de las imágenes</a>
       </div>
 
       <div class="inventory-filters">
@@ -129,13 +130,18 @@
           @for (m of sortedItems(); track m.id) {
             <tr role="row">
               <td class="inventory-identity">
-                <strong>{{ m.nombre }}</strong>
-                <span class="inventory-meta">{{ m.principioActivo }}{{ m.presentacion ? ' · ' + m.presentacion : '' }}</span>
-                <div class="inventory-tags">
-                  @if (m.categoriaNombre) { <span class="inventory-category">{{ m.categoriaNombre }}</span> }
-                  @if (m.requiereReceta) {
-                    <span class="inventory-prescription"><lucide-icon [img]="FileText" [size]="13" aria-hidden="true" /> Con receta</span>
-                  }
+                <div class="inventory-product-name">
+                  <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
+                  <div>
+                    <strong>{{ m.nombre }}</strong>
+                    <span class="inventory-meta">{{ m.principioActivo }}{{ m.presentacion ? ' · ' + m.presentacion : '' }}</span>
+                    <div class="inventory-tags">
+                      @if (m.categoriaNombre) { <span class="inventory-category">{{ m.categoriaNombre }}</span> }
+                      @if (m.requiereReceta) {
+                        <span class="inventory-prescription"><lucide-icon [img]="FileText" [size]="13" aria-hidden="true" /> Con receta</span>
+                      }
+                    </div>
+                  </div>
                 </div>
               </td>
               <td class="inventory-stock">
@@ -257,6 +263,16 @@
             <div class="form-group">
               <label class="form-label" for="med-concentracion">Concentración</label>
               <input id="med-concentracion" class="form-control" formControlName="concentracion">
+            </div>
+            <div class="form-group col-span-2">
+              <label class="form-label" for="med-imagen">Enlace de la foto (opcional)</label>
+              <input id="med-imagen" class="form-control" type="url" formControlName="imagenUrl"
+                placeholder="https://…" maxlength="2048"
+                [class.is-invalid]="f['imagenUrl'].invalid && f['imagenUrl'].touched"
+                [attr.aria-describedby]="f['imagenUrl'].invalid && f['imagenUrl'].touched ? 'med-imagen-error' : null">
+              @if (f['imagenUrl'].invalid && f['imagenUrl'].touched) {
+                <span class="form-error" id="med-imagen-error">Ingresa un enlace HTTPS válido para la foto.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="med-categoria">Categoría *</label>

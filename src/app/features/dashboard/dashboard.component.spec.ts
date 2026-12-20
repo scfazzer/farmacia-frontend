@@ -150,7 +150,7 @@ describe('DashboardComponent', () => {
       {
         ...venta(1, 20, 30),
         detalles: [
-          { id: 1, medicamentoId: 1, medicamentoNombre: 'Paracetamol', cantidad: 4, precioUnitario: 5, subtotal: 20 },
+          { id: 1, medicamentoId: 1, medicamentoNombre: 'Paracetamol', medicamentoImagenUrl: 'https://example.com/foto.webp', cantidad: 4, precioUnitario: 5, subtotal: 20 },
           { id: 2, medicamentoId: 2, medicamentoNombre: 'Ibuprofeno', cantidad: 2, precioUnitario: 5, subtotal: 10 },
         ],
       } as never,
@@ -163,8 +163,8 @@ describe('DashboardComponent', () => {
     ]);
 
     expect(component.topMedicamentos()).toEqual([
-      { nombre: 'Paracetamol', cantidad: 4, total: 20 },
-      { nombre: 'Ibuprofeno', cantidad: 2, total: 10 },
+      { id: 1, nombre: 'Paracetamol', cantidad: 4, total: 20, imagenUrl: 'https://example.com/foto.webp' },
+      { id: 2, nombre: 'Ibuprofeno', cantidad: 2, total: 10 },
     ]);
   });
 

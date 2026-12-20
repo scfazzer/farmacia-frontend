@@ -407,3 +407,13 @@
     animation: none;
   }
 }
+
+.inventory-product-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inventory-product-name > div {
+  min-width: 0;
+}

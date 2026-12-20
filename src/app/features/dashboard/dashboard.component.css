@@ -297,6 +297,16 @@
   overflow-wrap: anywhere;
 }
 
+.medicamento-identidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.medicamento-identidad > div {
+  min-width: 0;
+}
+
 .dashboard-row-value {
   display: grid;
   justify-items: end;
@@ -426,7 +436,17 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .dashboard-recent-list .dashboard-row-value {
+  .dashboard-recent-list .medicamento-identidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.medicamento-identidad > div {
+  min-width: 0;
+}
+
+.dashboard-row-value {
     grid-area: 1 / 2 / 3 / 3;
   }
 }

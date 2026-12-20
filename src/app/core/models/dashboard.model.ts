@@ -10,6 +10,7 @@ export interface DashboardData {
 }
 
 export interface MedicamentoResponse {
+  imagenUrl?: string | null;
   id: number;
   nombre: string;
   principioActivo: string;

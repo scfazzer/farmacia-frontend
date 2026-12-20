@@ -13,6 +13,7 @@ import {
 } from '../../api/functions';
 
 export interface MedicamentoResponse {
+  imagenUrl?: string | null;
   id: number; nombre: string; principioActivo: string;
   presentacion: string; concentracion: string;
   precioVenta: number; precioCompra: number;
@@ -28,6 +29,7 @@ export interface PageResponse<T> {
 }
 
 export interface MedicamentoRequest {
+  imagenUrl?: string;
   nombre: string; principioActivo: string; presentacion: string;
   concentracion: string; precioVenta: number; precioCompra: number;
   stock: number; stockMinimo: number; fechaVencimiento: string;

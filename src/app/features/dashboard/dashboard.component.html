@@ -92,9 +92,12 @@
             <ul class="dashboard-list">
               @for (m of stockBajo(); track m.id) {
                 <li>
-                  <div>
-                    <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
-                    <span class="dashboard-meta">{{ m.categoriaNombre }}</span>
+                  <div class="medicamento-identidad">
+                    <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
+                    <div>
+                      <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
+                      <span class="dashboard-meta">{{ m.categoriaNombre }}</span>
+                    </div>
                   </div>
                   <div class="dashboard-row-value">
                     <strong class="dashboard-low">{{ m.stock }} {{ m.stock === 1 ? 'unidad' : 'unidades' }}</strong>
@@ -115,9 +118,12 @@
             <ul class="dashboard-list">
               @for (m of porVencer(); track m.id) {
                 <li>
-                  <div>
-                    <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
-                    <span class="dashboard-meta">{{ m.categoriaNombre }} · Stock {{ m.stock }}</span>
+                  <div class="medicamento-identidad">
+                    <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
+                    <div>
+                      <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
+                      <span class="dashboard-meta">{{ m.categoriaNombre }} · Stock {{ m.stock }}</span>
+                    </div>
                   </div>
                   <div class="dashboard-row-value">
                     <strong>{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</strong>
@@ -233,11 +239,14 @@
         @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el ranking.</p> }
         @default {
           <ol class="dashboard-list dashboard-rank-list">
-            @for (item of topMedicamentos(); track item.nombre) {
+            @for (item of topMedicamentos(); track item.id) {
               <li>
-                <div>
-                  <strong>{{ item.nombre }}</strong>
-                  <span class="dashboard-meta">S/ {{ item.total | number:'1.2-2' }} vendidos</span>
+                <div class="medicamento-identidad">
+                  <app-medicamento-miniatura [imagenUrl]="item.imagenUrl" />
+                  <div>
+                    <strong>{{ item.nombre }}</strong>
+                    <span class="dashboard-meta">S/ {{ item.total | number:'1.2-2' }} vendidos</span>
+                  </div>
                 </div>
                 <div class="dashboard-row-value">
                   <strong>{{ item.cantidad | number:'1.0-2' }}</strong>

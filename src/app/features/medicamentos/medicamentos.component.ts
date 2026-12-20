@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
+import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
 import { Archive, Download, FileText, LucideAngularModule, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
@@ -18,7 +19,7 @@ export type MedSortKey = 'nombre' | 'stock' | 'precioVenta' | 'fechaVencimiento'
 @Component({
   selector: 'app-medicamentos',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NavIconComponent, A11yModule, LucideAngularModule],
+  imports: [MedicamentoMiniaturaComponent, CommonModule, ReactiveFormsModule, NavIconComponent, A11yModule, LucideAngularModule],
   templateUrl: './medicamentos.component.html',
   styleUrls: ['./medicamentos.component.css']
 })
@@ -155,6 +156,7 @@ export class MedicamentosComponent implements OnInit {
       nombre: ['', [Validators.required]],
       principioActivo: ['', Validators.required],
       presentacion: [''], concentracion: [''],
+      imagenUrl: ['', [Validators.maxLength(2048), Validators.pattern(/^https:\/\/[^\s/@?#]+(?:[/?#][^\s]*)?$/i)]],
       precioVenta: [null, [Validators.required, Validators.min(0.01)]],
       precioCompra: [null, Validators.min(0)],
       stock: [0, [Validators.required, Validators.min(0)]],
@@ -253,7 +255,8 @@ export class MedicamentosComponent implements OnInit {
     }
     this.saving.set(true);
     const isEdit = !!this.editingId();
-    const obs = isEdit ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
+    const datos = { ...this.form.value, imagenUrl: this.form.value.imagenUrl ?? '' };
+    const obs = isEdit ? this.svc.actualizar(this.editingId()!, datos) : this.svc.crear(datos);
     obs.subscribe({
       next: () => {
         this.saving.set(false);

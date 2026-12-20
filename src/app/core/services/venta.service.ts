@@ -10,6 +10,7 @@ import {
 } from '../../api/functions';
 
 export interface DetalleVentaResponse {
+  medicamentoImagenUrl?: string | null;
   id: number; medicamentoId: number; medicamentoNombre: string;
   medicamentoPresentacion: string; cantidad: number;
   precioUnitario: number; subtotal: number;

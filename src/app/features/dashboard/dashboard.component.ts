@@ -1,3 +1,4 @@
+import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
 import { Component, DestroyRef, OnInit, signal, computed, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
@@ -51,7 +52,7 @@ export interface SalesChartOptions {
 @Component({
   selector: "app-dashboard",
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe, DecimalPipe, FormsModule, NgApexchartsModule, LucideAngularModule],
+  imports: [MedicamentoMiniaturaComponent, CommonModule, RouterLink, DatePipe, DecimalPipe, FormsModule, NgApexchartsModule, LucideAngularModule],
   templateUrl: "./dashboard.component.html",
   styleUrls: ["./dashboard.component.css"]
 })
@@ -252,16 +253,17 @@ export class DashboardComponent implements OnInit {
     };
   });
 
-  topMedicamentos = computed<{ nombre: string; cantidad: number; total: number }[]>(() => {
-    const map = new Map<string, { nombre: string; cantidad: number; total: number }>();
+  topMedicamentos = computed(() => {
+    const map = new Map<number, { id: number; nombre: string; cantidad: number; total: number; imagenUrl?: string | null }>();
     for (const v of this.ventas()) {
       if (v.estado !== 'COMPLETADA' || !v.detalles) continue;
       for (const d of v.detalles) {
-        const key = d.medicamentoNombre || `Item #${d.medicamentoId}`;
-        const prev = map.get(key) ?? { nombre: key, cantidad: 0, total: 0 };
+        const id = d.medicamentoId;
+        const prev = map.get(id) ?? { id, nombre: d.medicamentoNombre || `Item #${id}`, cantidad: 0, total: 0 };
+        if (d.medicamentoImagenUrl) prev.imagenUrl ??= d.medicamentoImagenUrl;
         prev.cantidad += d.cantidad || 0;
         prev.total += d.subtotal || 0;
-        map.set(key, prev);
+        map.set(id, prev);
       }
     }
     return Array.from(map.values())
