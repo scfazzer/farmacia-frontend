@@ -1,301 +1,369 @@
-<div class="page fade-in">
-  <div class="page-header">
+<div class="page inventory-page">
+  <header class="page-header">
     <div>
-      <h1 class="page-title"><app-nav-icon name="pill" class="page-title-icon" />Medicamentos</h1>
-      <p class="page-subtitle">Gestión de inventario farmacéutico</p>
+      <h1 class="page-title"><app-nav-icon name="pill" class="page-title-icon" aria-hidden="true" />Medicamentos</h1>
+      <p class="page-subtitle">Consulta existencias, precios y fechas de vencimiento.</p>
     </div>
-    <div class="row-gap-10">
-      <button class="btn btn-secondary" (click)="exportCsv()" title="Exportar tabla a CSV">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+    <div class="inventory-actions">
+      <button type="button" class="btn btn-secondary" (click)="exportCsv()"
+        [disabled]="loading() || loadError() || sortedItems().length === 0">
+        <lucide-icon [img]="Download" [size]="17" aria-hidden="true" />
         Exportar CSV
       </button>
-      <button class="btn btn-primary" (click)="openCreate()">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-        Nuevo Medicamento
+      <button type="button" class="btn btn-primary" (click)="openCreate()">
+        <lucide-icon [img]="Plus" [size]="18" aria-hidden="true" />
+        Nuevo medicamento
       </button>
     </div>
-  </div>
+  </header>
 
-  @if (success()) {
-    <div class="alert alert-success fade-in mb-16">
-      <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-      {{ success() }}
-    </div>
-  }
+  <section class="card inventory-card" aria-labelledby="inventario-titulo">
+    <div class="inventory-toolbar">
+      <div class="inventory-heading">
+        <h2 id="inventario-titulo">Inventario farmacéutico</h2>
+        @if (!loading() && !loadError()) {
+          <p role="status">{{ total() }} {{ total() === 1 ? 'medicamento' : 'medicamentos' }}</p>
+        }
+      </div>
 
-  <div class="card">
-    <div class="toolbar">
-      <div class="toolbar-left">
-        <div class="search-bar">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input id="med-search" class="search-input" type="text" placeholder="Buscar medicamento..." aria-label="Buscar medicamento" [value]="searchTerm()" (input)="onSearch($event)">
+      <div class="inventory-filters">
+        <div class="inventory-search">
+          <label for="med-search">Buscar medicamento</label>
+          <div class="inventory-search-control">
+            <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+            <input id="med-search" #searchInput class="form-control" type="text" autocomplete="off"
+              placeholder="Nombre del medicamento" [value]="searchTerm()" (input)="onSearch($event)">
+          </div>
         </div>
-        <div class="med-filtros">
-          <select #categoria class="form-control" aria-label="Categoría" (change)="categoriaFiltro.set(categoria.value); aplicarFiltros()">
-            <option value="">Todas las categorías</option>
+        <div>
+          <label for="med-filter-category">Categoría</label>
+          <select id="med-filter-category" #categoria class="form-control" aria-label="Categoría"
+            [value]="categoriaFiltro()" (change)="categoriaFiltro.set(categoria.value); aplicarFiltros()">
+            <option value="">Todas</option>
             @for (opcion of categorias(); track opcion.id) {
-              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+              <option [value]="opcion.id" [selected]="categoriaFiltro() === opcion.id.toString()">{{ opcion.nombre }}</option>
             }
           </select>
-          <select #proveedor class="form-control" aria-label="Proveedor" (change)="proveedorFiltro.set(proveedor.value); aplicarFiltros()">
-            <option value="">Todos los proveedores</option>
+        </div>
+        <div>
+          <label for="med-filter-supplier">Proveedor</label>
+          <select id="med-filter-supplier" #proveedor class="form-control" aria-label="Proveedor"
+            [value]="proveedorFiltro()" (change)="proveedorFiltro.set(proveedor.value); aplicarFiltros()">
+            <option value="">Todos</option>
             @for (opcion of proveedores(); track opcion.id) {
               <option [value]="opcion.id">{{ opcion.nombre }}</option>
             }
           </select>
-          <select #receta class="form-control" aria-label="Requiere receta" (change)="recetaFiltro.set(receta.value); aplicarFiltros()">
-            <option value="">Con o sin receta</option>
+        </div>
+        <div>
+          <label for="med-filter-rx">Receta</label>
+          <select id="med-filter-rx" #receta class="form-control" aria-label="Requiere receta"
+            [value]="recetaFiltro()" (change)="recetaFiltro.set(receta.value); aplicarFiltros()">
+            <option value="">Cualquiera</option>
             <option value="true">Con receta</option>
             <option value="false">Sin receta</option>
           </select>
         </div>
+        <div class="inventory-mobile-sort">
+          <label for="med-sort">Ordenar por</label>
+          <select id="med-sort" #orden class="form-control" [value]="sortKey() ? sortKey() + ':' + sortDir() : ''"
+            (change)="changeSort(orden.value)">
+            <option value="">Orden original</option>
+            <option value="nombre:asc">Nombre (A–Z)</option>
+            <option value="nombre:desc">Nombre (Z–A)</option>
+            <option value="stock:asc">Menos existencias</option>
+            <option value="stock:desc">Más existencias</option>
+            <option value="precioVenta:asc">Menor precio</option>
+            <option value="precioVenta:desc">Mayor precio</option>
+            <option value="fechaVencimiento:asc">Vence primero</option>
+            <option value="fechaVencimiento:desc">Vence al final</option>
+          </select>
+        </div>
       </div>
-      <div class="toolbar-right">
-        <span class="text-muted text-sm">{{ total() }} resultado{{ total() !== 1 ? 's' : '' }}</span>
-      </div>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-ghost inventory-clear" (click)="clearFilters(); searchInput.focus()">
+          <lucide-icon [img]="X" [size]="16" aria-hidden="true" /> Limpiar filtros
+        </button>
+      }
     </div>
 
     @if (loading()) {
-      <div class="skeleton-table">
-        @for (row of [1,2,3,4,5,6]; track row) {
-          <div class="skeleton-row">
-            <div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line-sm"></div></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-          </div>
-        }
+      <div class="inventory-feedback" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando inventario…</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="inventory-feedback">
+        <p class="empty-title" role="alert">No se pudo cargar el inventario</p>
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
       </div>
     } @else if (sortedItems().length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="32"><path stroke-linecap="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-        </div>
-        <p class="empty-title">Sin resultados</p>
-        <p class="empty-desc">No se encontraron medicamentos.</p>
+      <div class="inventory-feedback">
+        <div class="empty-icon"><app-nav-icon name="pill" aria-hidden="true" /></div>
+        @if (hasFilters()) {
+          <p class="empty-title">No encontramos medicamentos</p>
+          <p>Prueba con otro nombre o ajusta los filtros.</p>
+        } @else {
+          <p class="empty-title">Aún no hay medicamentos registrados</p>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">Registrar medicamento</button>
+        }
       </div>
     } @else {
-      <div class="table-wrapper">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'nombre'" (click)="toggleSort('nombre')">
-                  Medicamento
-                  <span class="th-sort-arrow">{{ sortKey() === 'nombre' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+      <table class="table inventory-table" role="table" aria-labelledby="inventario-titulo">
+        <thead role="rowgroup">
+          <tr role="row">
+            @for (column of sortableColumns; track column.key) {
+              <th role="columnheader" scope="col" [attr.aria-sort]="sortKey() === column.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                <span class="inventory-mobile-label">{{ column.label }}</span>
+                <button type="button" class="th-sort" [class.is-active]="sortKey() === column.key" (click)="toggleSort(column.key)">
+                  {{ column.label }}
+                  <span class="th-sort-arrow" aria-hidden="true">{{ sortKey() === column.key ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
                 </button>
               </th>
-              <th>Categoría</th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'stock'" (click)="toggleSort('stock')">
-                  Stock
-                  <span class="th-sort-arrow">{{ sortKey() === 'stock' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'precioVenta'" (click)="toggleSort('precioVenta')">
-                  Precio
-                  <span class="th-sort-arrow">{{ sortKey() === 'precioVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'fechaVencimiento'" (click)="toggleSort('fechaVencimiento')">
-                  Vencimiento
-                  <span class="th-sort-arrow">{{ sortKey() === 'fechaVencimiento' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of sortedItems(); track m.id) {
-              <tr [class.row-expired]="esVencido(m.fechaVencimiento)">
-                <td>
-                  <div style="font-weight:600;color:var(--gray-900)">{{ m.nombre }}</div>
-                  <div class="text-xs">{{ m.principioActivo }} · {{ m.presentacion }}</div>
-                  @if (m.requiereReceta) {
-                    <span class="badge badge-warning rx-badge"><svg viewBox="0 0 20 20" fill="currentColor" width="10"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg> Receta</span>
-                  }
-                </td>
-                <td><span class="badge badge-info">{{ m.categoriaNombre }}</span></td>
-                <td style="min-width:130px">
-                  <div class="stock-bar-wrap">
-                    <div class="stock-bar">
-                      <div class="stock-bar-fill {{ stockClass(m) }}" [style.width]="stockPct(m) + '%'"></div>
-                    </div>
-                    <span style="font-size:.82rem;font-weight:600;min-width:28px;text-align:right"
-                          [class.text-danger]="m.stockBajo">{{ m.stock }}</span>
-                  </div>
-                  @if (m.stockBajo) {
-                    <div class="stock-warning-text"><svg viewBox="0 0 20 20" fill="currentColor" width="11"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg> Stock bajo (mín {{ m.stockMinimo }})</div>
-                  }
-                </td>
-                <td>
-                  <div style="font-weight:700;color:var(--accent)">S/. {{ m.precioVenta | number:'1.2-2' }}</div>
-                  @if (m.precioCompra) {
-                    <div class="text-xxs">Compra: S/. {{ m.precioCompra | number:'1.2-2' }}</div>
-                  }
-                </td>
-                <td>
-                  @if (m.fechaVencimiento) {
-                    <div [class.text-danger]="diasVencer(m.fechaVencimiento) <= 30" [class.text-warning]="diasVencer(m.fechaVencimiento) > 30 && diasVencer(m.fechaVencimiento) <= 90">
-                      {{ m.fechaVencimiento | date:'dd/MM/yyyy' }}
-                    </div>
-                    @if (esVencido(m.fechaVencimiento)) {
-                      <span class="badge badge-danger expiry-pill">Vencido · no vendible</span>
-                    } @else if (diasVencer(m.fechaVencimiento) === 0) {
-                      <span class="badge badge-warning expiry-pill">Vence hoy</span>
-                    } @else if (diasVencer(m.fechaVencimiento) <= 90) {
-                      <div class="expiry-sub" [class.text-danger]="diasVencer(m.fechaVencimiento) <= 30">{{ diasVencer(m.fechaVencimiento) }}d restantes</div>
-                    }
-                  } @else {
-                    <span class="text-muted">—</span>
-                  }
-                </td>
-                <td>
-                  <span class="badge" [class.badge-success]="m.activo" [class.badge-gray]="!m.activo">
-                    {{ m.activo ? 'Activo' : 'Inactivo' }}
-                  </span>
-                </td>
-                <td>
-                  <div class="row-gap-6">
-                    <button class="btn btn-ghost btn-icon btn-sm" title="Editar" (click)="openEdit(m)">
-                      <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-                    </button>
-                    <button class="btn btn-ghost btn-icon btn-sm text-danger" title="Desactivar" (click)="confirmDelete(m.id)">
-                      <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                    </button>
-                  </div>
-                </td>
-              </tr>
             }
-          </tbody>
-        </table>
-      </div>
+            <th role="columnheader" scope="col">Estado</th>
+            <th role="columnheader" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (m of sortedItems(); track m.id) {
+            <tr role="row">
+              <td role="cell" class="inventory-identity">
+                <strong>{{ m.nombre }}</strong>
+                <span class="inventory-meta">{{ m.principioActivo }}{{ m.presentacion ? ' · ' + m.presentacion : '' }}</span>
+                <div class="inventory-tags">
+                  @if (m.categoriaNombre) { <span class="inventory-category">{{ m.categoriaNombre }}</span> }
+                  @if (m.requiereReceta) {
+                    <span class="inventory-prescription"><lucide-icon [img]="FileText" [size]="13" aria-hidden="true" /> Con receta</span>
+                  }
+                </div>
+              </td>
+              <td role="cell" class="inventory-stock">
+                <span class="inventory-mobile-label" aria-hidden="true">Existencias</span>
+                <div class="inventory-stock-number" [class.inventory-critical]="m.stock === 0">
+                  <strong>{{ m.stock }}</strong> <span class="inventory-meta">{{ m.stock === 1 ? 'unidad' : 'unidades' }}</span>
+                </div>
+                @if (m.stock === 0 || m.stockBajo) {
+                  <span class="inventory-flag" [class.inventory-critical]="m.stock === 0">
+                    <lucide-icon [img]="TriangleAlert" [size]="14" aria-hidden="true" />
+                    {{ m.stock === 0 ? 'Sin stock' : 'Stock bajo' }}
+                  </span>
+                }
+                @if (m.stockMinimo != null) {
+                  <span class="inventory-meta">Mínimo {{ m.stockMinimo }}</span>
+                }
+              </td>
+              <td role="cell" class="inventory-price">
+                <span class="inventory-mobile-label" aria-hidden="true">Precio de venta</span>
+                <strong>S/ {{ m.precioVenta | number:'1.2-2' }}</strong>
+                @if (m.precioCompra != null) {
+                  <span class="inventory-meta">Compra S/ {{ m.precioCompra | number:'1.2-2' }}</span>
+                }
+              </td>
+              <td role="cell" class="inventory-expiry">
+                <span class="inventory-mobile-label" aria-hidden="true">Vencimiento</span>
+                @if (m.fechaVencimiento) {
+                  <strong>{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</strong>
+                  @if (esVencido(m.fechaVencimiento)) {
+                    <span class="inventory-flag inventory-critical">Vencido · no vendible</span>
+                  } @else if (diasVencer(m.fechaVencimiento) === 0) {
+                    <span class="inventory-flag">Vence hoy</span>
+                  } @else if (diasVencer(m.fechaVencimiento) <= 90) {
+                    <span class="inventory-flag">{{ diasVencer(m.fechaVencimiento) }} días restantes</span>
+                  }
+                } @else {
+                  <span class="inventory-meta">Sin fecha</span>
+                }
+              </td>
+              <td role="cell" class="inventory-state">
+                <span class="badge" [class.badge-success]="m.activo" [class.badge-gray]="!m.activo">
+                  {{ m.activo ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td role="cell" class="inventory-row-actions">
+                <div class="inventory-actions">
+                  <button type="button" class="btn btn-ghost btn-icon" title="Editar"
+                    [attr.aria-label]="'Editar ' + m.nombre" (click)="openEdit(m)">
+                    <lucide-icon [img]="Pencil" [size]="17" aria-hidden="true" />
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-icon inventory-critical" title="Desactivar"
+                    [attr.aria-label]="'Desactivar ' + m.nombre" [disabled]="!m.activo" (click)="confirmDelete(m.id)">
+                    <lucide-icon [img]="Archive" [size]="17" aria-hidden="true" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
 
       @if (totalPag() > 1) {
-        <div class="pagination">
-          <span class="pagination-info">
-            Página {{ pagina() + 1 }} de {{ totalPag() }} · {{ total() }} registros
-          </span>
+        <nav class="pagination inventory-pagination" aria-label="Páginas del inventario">
+          <span class="pagination-info">Página {{ pagina() + 1 }} de {{ totalPag() }}</span>
           <div class="pagination-btns">
-            <button class="page-btn" (click)="ir(pagina() - 1)" [disabled]="pagina() === 0">‹</button>
+            <button type="button" class="page-btn" aria-label="Página anterior" (click)="ir(pagina() - 1)" [disabled]="pagina() === 0">‹</button>
             @for (p of pages(); track p) {
-              <button class="page-btn" [class.active]="p === pagina()" (click)="ir(p)">{{ p + 1 }}</button>
+              <button type="button" class="page-btn" [class.active]="p === pagina()" [attr.aria-current]="p === pagina() ? 'page' : null"
+                [attr.aria-label]="'Página ' + (p + 1)" (click)="ir(p)">{{ p + 1 }}</button>
             }
-            <button class="page-btn" (click)="ir(pagina() + 1)" [disabled]="pagina() >= totalPag() - 1">›</button>
+            <button type="button" class="page-btn" aria-label="Página siguiente" (click)="ir(pagina() + 1)" [disabled]="pagina() >= totalPag() - 1">›</button>
           </div>
-        </div>
+        </nav>
       }
     }
-  </div>
+  </section>
 </div>
 
-<!-- Modal Crear/Editar -->
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
-    <div class="modal modal-lg" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ editingId() ? 'Editar Medicamento' : 'Nuevo Medicamento' }}</h2>
-        <button class="btn btn-ghost btn-icon" (click)="closeModal()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+  <div class="modal-overlay inventory-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <form class="modal inventory-modal" role="dialog" aria-modal="true" aria-labelledby="med-modal-title"
+      cdkTrapFocus cdkTrapFocusAutoCapture [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <h2 id="med-modal-title">{{ editingId() ? 'Editar medicamento' : 'Nuevo medicamento' }}</h2>
+          <p class="inventory-meta">Los campos marcados con * son obligatorios.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar ficha" [disabled]="saving()" (click)="closeModal()">
+          <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
         </button>
-      </div>
-      <div class="modal-body">
+      </header>
+      <div class="modal-body inventory-modal-body">
         @if (error()) {
-          <div class="alert alert-danger" class="mb-16">{{ error() }}</div>
+          <div class="alert alert-danger mb-16" role="alert">{{ error() }}</div>
         }
-        <form [formGroup]="form">
-          <div class="form-grid" class="mb-14">
+        <fieldset class="inventory-fields" [disabled]="saving()">
+          <legend>Identificación</legend>
+          <div class="form-grid">
             <div class="form-group col-span-2">
               <label class="form-label" for="med-nombre">Nombre *</label>
-              <input id="med-nombre" class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched" placeholder="Paracetamol 500mg">
-              @if (f['nombre'].invalid && f['nombre'].touched) { <span class="form-error">Requerido</span> }
+              <input id="med-nombre" class="form-control" formControlName="nombre" required cdkFocusInitial
+                [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched">
+              @if (f['nombre'].invalid && f['nombre'].touched) {
+                <span class="form-error">Completa este campo.</span>
+              }
             </div>
-            <div class="form-group">
-              <label class="form-label" for="med-principio">Principio Activo *</label>
-              <input id="med-principio" class="form-control" formControlName="principioActivo" placeholder="Paracetamol">
+            <div class="form-group col-span-2">
+              <label class="form-label" for="med-principio">Principio activo *</label>
+              <input id="med-principio" class="form-control" formControlName="principioActivo" required
+                [class.is-invalid]="f['principioActivo'].invalid && f['principioActivo'].touched">
+              @if (f['principioActivo'].invalid && f['principioActivo'].touched) {
+                <span class="form-error">Completa este campo.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="med-presentacion">Presentación</label>
-              <input id="med-presentacion" class="form-control" formControlName="presentacion" placeholder="Tabletas, Cápsulas...">
+              <input id="med-presentacion" class="form-control" formControlName="presentacion">
             </div>
             <div class="form-group">
               <label class="form-label" for="med-concentracion">Concentración</label>
-              <input id="med-concentracion" class="form-control" formControlName="concentracion" placeholder="500mg">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="med-vencimiento">Fecha Vencimiento</label>
-              <input id="med-vencimiento" class="form-control" type="date" formControlName="fechaVencimiento">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="med-precio-venta">Precio Venta (S/.) *</label>
-              <input id="med-precio-venta" class="form-control" type="number" step="0.01" formControlName="precioVenta">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="med-precio-compra">Precio Compra (S/.)</label>
-              <input id="med-precio-compra" class="form-control" type="number" step="0.01" formControlName="precioCompra">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="med-stock">Stock Actual *</label>
-              <input id="med-stock" class="form-control" type="number" formControlName="stock">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="med-stock-min">Stock Mínimo</label>
-              <input id="med-stock-min" class="form-control" type="number" formControlName="stockMinimo">
+              <input id="med-concentracion" class="form-control" formControlName="concentracion">
             </div>
             <div class="form-group">
               <label class="form-label" for="med-categoria">Categoría *</label>
-              <select id="med-categoria" class="form-control filter-select" formControlName="categoriaId" style="padding:10px 14px">
-                <option value="">Seleccionar...</option>
-                @for (c of categorias(); track c.id) {
-                  <option [value]="c.id">{{ c.nombre }}</option>
+              <select id="med-categoria" class="form-control" formControlName="categoriaId" required
+                [class.is-invalid]="f['categoriaId'].invalid && f['categoriaId'].touched">
+                <option value="">Seleccionar categoría</option>
+                @for (option of categorias(); track option.id) {
+                  <option [value]="option.id">{{ option.nombre }}</option>
                 }
               </select>
+              @if (f['categoriaId'].invalid && f['categoriaId'].touched) {
+                <span class="form-error">Selecciona una categoría.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="med-proveedor">Proveedor *</label>
-              <select id="med-proveedor" class="form-control filter-select" formControlName="proveedorId" style="padding:10px 14px">
-                <option value="">Seleccionar...</option>
-                @for (p of proveedores(); track p.id) {
-                  <option [value]="p.id">{{ p.nombre }}</option>
+              <select id="med-proveedor" class="form-control" formControlName="proveedorId" required
+                [class.is-invalid]="f['proveedorId'].invalid && f['proveedorId'].touched">
+                <option value="">Seleccionar proveedor</option>
+                @for (option of proveedores(); track option.id) {
+                  <option [value]="option.id">{{ option.nombre }}</option>
                 }
               </select>
+              @if (f['proveedorId'].invalid && f['proveedorId'].touched) {
+                <span class="form-error">Selecciona un proveedor.</span>
+              }
             </div>
-            <div class="form-group" style="grid-column:span 2;flex-direction:row;align-items:center;gap:12px;padding:12px;background:var(--gray-50);border-radius:var(--radius)">
-              <input type="checkbox" id="receta" formControlName="requiereReceta" style="width:16px;height:16px;accent-color:var(--accent)">
-              <label for="receta" style="font-size:.875rem;font-weight:500;cursor:pointer">Requiere receta médica</label>
+            <label class="inventory-checkbox col-span-2">
+              <input type="checkbox" formControlName="requiereReceta">
+              Requiere receta médica
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="inventory-fields" [disabled]="saving()">
+          <legend>Existencias y vencimiento</legend>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="med-stock">Stock actual *</label>
+              <input id="med-stock" class="form-control" formControlName="stock" type="number" min="0" required
+                [class.is-invalid]="f['stock'].invalid && f['stock'].touched">
+              @if (f['stock'].invalid && f['stock'].touched) {
+                <span class="form-error">Ingresa un valor igual o superior a 0.</span>
+              }
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="med-stock-min">Stock mínimo</label>
+              <input id="med-stock-min" class="form-control" formControlName="stockMinimo" type="number" min="0"
+                [class.is-invalid]="f['stockMinimo'].invalid && f['stockMinimo'].touched">
+              @if (f['stockMinimo'].invalid && f['stockMinimo'].touched) {
+                <span class="form-error">Ingresa un valor igual o superior a 0.</span>
+              }
+            </div>
+            <div class="form-group col-span-2">
+              <label class="form-label" for="med-vencimiento">Fecha de vencimiento</label>
+              <input id="med-vencimiento" class="form-control" type="date" formControlName="fechaVencimiento">
             </div>
           </div>
-        </form>
+        </fieldset>
+        <fieldset class="inventory-fields" [disabled]="saving()">
+          <legend>Precios</legend>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="med-precio-venta">Precio de venta (S/) *</label>
+              <input id="med-precio-venta" class="form-control" formControlName="precioVenta" type="number" min="0.01" step="0.01" required
+                [class.is-invalid]="f['precioVenta'].invalid && f['precioVenta'].touched">
+              @if (f['precioVenta'].invalid && f['precioVenta'].touched) {
+                <span class="form-error">Ingresa un valor igual o superior a 0.01.</span>
+              }
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="med-precio-compra">Precio de compra (S/)</label>
+              <input id="med-precio-compra" class="form-control" formControlName="precioCompra" type="number" min="0" step="0.01"
+                [class.is-invalid]="f['precioCompra'].invalid && f['precioCompra'].touched">
+              @if (f['precioCompra'].invalid && f['precioCompra'].touched) {
+                <span class="form-error">Ingresa un valor igual o superior a 0.01.</span>
+              }
+            </div>
+          </div>
+        </fieldset>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()">
-          @if (saving()) { <div class="spinner spinner-sm"></div> }
-          {{ editingId() ? 'Actualizar' : 'Crear' }}
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="saving()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
+          {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Registrar medicamento' }}
         </button>
-      </div>
-    </div>
+      </footer>
+    </form>
   </div>
 }
 
-<!-- Confirm Delete -->
 @if (showConfirm()) {
-  <div class="modal-overlay" (click)="cancelDelete()">
-    <div class="modal" style="max-width:420px" (click)="$event.stopPropagation()">
-      <div class="modal-body" style="padding:32px;text-align:center">
-        <div class="icon-box-danger">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="26" class="text-danger"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-        </div>
-        <h2 style="font-size:1.1rem;margin-bottom:8px">¿Desactivar medicamento?</h2>
-        <p style="color:var(--gray-500);font-size:.875rem">El medicamento quedará inactivo pero se mantendrán los registros de ventas.</p>
+  <div class="modal-overlay inventory-overlay" (click)="cancelDelete()" (keydown.escape)="cancelDelete()">
+    <div class="modal inventory-confirm" role="alertdialog" aria-modal="true" aria-labelledby="med-confirm-title"
+      aria-describedby="med-confirm-desc" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+      <div class="modal-header"><h2 id="med-confirm-title">¿Desactivar medicamento?</h2></div>
+      <div class="modal-body">
+        <p id="med-confirm-desc">
+          @if (medicamentoPorDesactivar(); as medicamento) { <strong>{{ medicamento.nombre }}</strong> quedará inactivo. }
+          Se conservarán sus registros de ventas.
+        </p>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="cancelDelete()">Cancelar</button>
-        <button class="btn btn-danger" (click)="doDelete()">Desactivar</button>
+        <button type="button" class="btn btn-secondary" cdkFocusInitial [disabled]="deactivating()" (click)="cancelDelete()">Cancelar</button>
+        <button type="button" class="btn btn-danger" [disabled]="deactivating()" (click)="doDelete()">
+          {{ deactivating() ? 'Desactivando…' : 'Desactivar' }}
+        </button>
       </div>
     </div>
   </div>

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CategoriasComponent } from './categorias.component';
 import { CategoriaService } from '../../core/services/categoria.service';
@@ -19,6 +20,7 @@ describe('CategoriasComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CategoriasComponent],
       providers: [
+        provideRouter([]),
         { provide: CategoriaService, useValue: svcMock },
         { provide: CatalogoCacheService, useValue: { invalidarCategorias: jest.fn() } },
       ],
@@ -54,5 +56,18 @@ describe('CategoriasComponent', () => {
     svcMock.actualizar.mockReturnValue(throwError(() => ({ error: { mensaje: 'Duplicado' } })));
     component.save();
     expect(component.error()).toBe('Duplicado');
+  });
+
+  it('finds categories without accents and links to the matching inventory filter', () => {
+    component.items.set([
+      { id: 1, nombre: 'Analgésicos', descripcion: 'Dolor' },
+      { id: 2, nombre: 'Antisépticos', descripcion: 'Desinfección' }
+    ]);
+    component.searchTerm.set('desinfeccion');
+    fixture.detectChanges();
+
+    const links = fixture.nativeElement.querySelectorAll('.category-inventory');
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('/medicamentos?categoriaId=2');
   });
 });

@@ -1,79 +1,143 @@
-<div class="page fade-in">
-  <div class="page-header">
+<div class="page categories-page">
+  <header class="page-header">
     <div>
-      <h1 class="page-title"><app-nav-icon name="box" class="page-title-icon" />Categorías</h1>
-      <p class="page-subtitle">Clasificación de medicamentos</p>
+      <h1 class="page-title"><app-nav-icon name="box" class="page-title-icon" aria-hidden="true" />Categorías</h1>
+      <p class="page-subtitle">Organiza los medicamentos del catálogo por categoría.</p>
     </div>
-    <button class="btn btn-primary" (click)="openCreate()">
-      <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-      Nueva Categoría
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <lucide-icon [img]="Plus" [size]="18" aria-hidden="true" />
+      Nueva categoría
     </button>
-  </div>
+  </header>
 
-  @if (success()) { <div class="alert alert-success mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
+  <section aria-labelledby="category-catalog-title">
+    <header class="category-toolbar">
+      <div>
+        <h2 id="category-catalog-title">Catálogo de categorías</h2>
+        @if (!loading() && !loadError()) {
+          <p class="category-meta" role="status">
+            @if (searchTerm().trim()) {
+              {{ filteredItems().length }} de {{ items().length }} categorías
+            } @else {
+              {{ items().length }} {{ items().length === 1 ? 'categoría' : 'categorías' }}
+            }
+          </p>
+        }
+      </div>
+      <div class="category-search">
+        <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+        <input #searchInput class="form-control" type="text" autocomplete="off"
+          aria-label="Buscar por nombre o descripción" placeholder="Buscar por nombre o descripción"
+          [value]="searchTerm()" (input)="searchTerm.set(searchInput.value)">
+        @if (searchTerm()) {
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Limpiar búsqueda"
+            (click)="searchTerm.set(''); searchInput.focus()">
+            <lucide-icon [img]="X" [size]="16" aria-hidden="true" />
+          </button>
+        }
+      </div>
+    </header>
 
-  @if (loading()) {
-    <div class="skeleton-grid">
-      @for (item of [1,2,3,4,5,6]; track item) {
-        <div class="card skeleton-card">
-          <div class="skeleton-card-top">
-            <div class="skeleton" style="width:38px;height:38px;border-radius:10px;flex-shrink:0"></div>
-            <div class="skeleton skeleton-line" style="flex:1"></div>
-          </div>
-          <div class="skeleton skeleton-line"></div>
-          <div class="skeleton skeleton-line-sm"></div>
-        </div>
-      }
-    </div>
-  } @else {
-    <div class="cat-grid">
-      @for (c of items(); track c.id) {
-        <div class="card card-body cat-card">
-          <div class="cat-card-top">
-            <div class="row-gap-10">
-              <div class="cat-icon"><app-nav-icon name="pill" /></div>
-              <h3 class="cat-name">{{ c.nombre }}</h3>
+    @if (loading()) {
+      <div class="card category-feedback" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando categorías…</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="card category-feedback">
+        <p class="empty-title" role="alert">No se pudo cargar el catálogo</p>
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (filteredItems().length === 0) {
+      <div class="card category-feedback">
+        <div class="category-symbol"><lucide-icon [img]="Tag" [size]="20" aria-hidden="true" /></div>
+        @if (searchTerm().trim()) {
+          <p class="empty-title">No encontramos categorías</p>
+          <p>Prueba con otro nombre o una palabra de la descripción.</p>
+          <button type="button" class="btn btn-secondary"
+            (click)="searchTerm.set(''); searchInput.focus()">Limpiar búsqueda</button>
+        } @else {
+          <p class="empty-title">Aún no hay categorías registradas</p>
+          <p>Crea una categoría para empezar a clasificar los medicamentos.</p>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">Crear categoría</button>
+        }
+      </div>
+    } @else {
+      <ul class="category-grid">
+        @for (category of filteredItems(); track category.id) {
+          <li class="card category-card">
+            <div class="category-card-body">
+              <div class="category-symbol"><lucide-icon [img]="Tag" [size]="18" aria-hidden="true" /></div>
+              <div class="category-card-content">
+                <h3>{{ category.nombre }}</h3>
+                <p [class.category-meta]="!category.descripcion">{{ category.descripcion || 'Sin descripción' }}</p>
+              </div>
             </div>
-            <button class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(c)" aria-label="Editar categoría">
-              <svg viewBox="0 0 20 20" fill="currentColor" width="14"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-            </button>
-          </div>
-          <p class="cat-desc">{{ c.descripcion || 'Sin descripción' }}</p>
-        </div>
-      }
-    </div>
-  }
+            <div class="category-card-footer">
+              <a class="btn btn-ghost category-inventory" routerLink="/medicamentos" [queryParams]="{ categoriaId: category.id }"
+                [attr.aria-label]="'Ver medicamentos de ' + category.nombre">
+                Ver medicamentos
+                <lucide-icon [img]="ArrowRight" [size]="16" aria-hidden="true" />
+              </a>
+              <button type="button" class="btn btn-ghost category-edit" (click)="openEdit(category)"
+                [attr.aria-label]="'Editar categoría ' + category.nombre">
+                <lucide-icon [img]="Pencil" [size]="15" aria-hidden="true" />
+                Editar
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
 </div>
 
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
-    <div class="modal" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ editingId() ? 'Editar Categoría' : 'Nueva Categoría' }}</h2>
-        <button class="btn btn-ghost btn-icon" (click)="closeModal()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+  <div class="modal-overlay category-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <form class="modal category-modal" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title"
+      cdkTrapFocus cdkTrapFocusAutoCapture [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h2 id="cat-modal-title">{{ editingId() ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar categoría"
+          [disabled]="saving()" (click)="closeModal()">
+          <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
         </button>
-      </div>
+      </header>
       <div class="modal-body">
-        @if (error()) { <div class="alert alert-danger mb-14">{{ error() }}</div> }
-        <form [formGroup]="form">
-          <div class="form-group mb-14">
+        @if (error()) { <div class="alert alert-danger mb-16" role="alert">{{ error() }}</div> }
+        <fieldset class="category-fields" [disabled]="saving()">
+          <div class="form-group">
             <label class="form-label" for="cat-nombre">Nombre *</label>
-            <input id="cat-nombre" class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched">
+            <input id="cat-nombre" class="form-control" formControlName="nombre" required cdkFocusInitial
+              [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched"
+              [attr.aria-invalid]="f['nombre'].invalid && f['nombre'].touched ? 'true' : null"
+              [attr.aria-describedby]="f['nombre'].invalid && f['nombre'].touched ? 'cat-nombre-error' : null">
+            @if (f['nombre'].invalid && f['nombre'].touched) {
+              <span class="form-error" id="cat-nombre-error">Ingresa el nombre de la categoría.</span>
+            }
           </div>
           <div class="form-group">
-            <label class="form-label" for="cat-descripcion">Descripción</label>
-            <textarea id="cat-descripcion" class="form-control resize-vertical" formControlName="descripcion" rows="3"></textarea>
+            <div class="category-field-heading">
+              <label class="form-label" for="cat-descripcion">Descripción <span>(opcional)</span></label>
+              <span class="category-meta" id="cat-descripcion-limite">{{ f['descripcion'].value?.length || 0 }} de {{ descriptionLimit }}</span>
+            </div>
+            <textarea id="cat-descripcion" class="form-control resize-vertical" formControlName="descripcion" rows="4"
+              [attr.maxlength]="descriptionLimit" [class.is-invalid]="f['descripcion'].invalid && f['descripcion'].touched"
+              [attr.aria-invalid]="f['descripcion'].invalid && f['descripcion'].touched ? 'true' : null"
+              [attr.aria-describedby]="f['descripcion'].invalid && f['descripcion'].touched ? 'cat-descripcion-limite cat-descripcion-error' : 'cat-descripcion-limite'"></textarea>
+            @if (f['descripcion'].invalid && f['descripcion'].touched) {
+              <span class="form-error" id="cat-descripcion-error">Usa hasta {{ descriptionLimit }} caracteres.</span>
+            }
           </div>
-        </form>
+        </fieldset>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()">
-          @if (saving()) { <div class="spinner spinner-sm"></div> }
-          Guardar
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="saving()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
+          {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Crear categoría' }}
         </button>
-      </div>
-    </div>
+      </footer>
+    </form>
   </div>
 }

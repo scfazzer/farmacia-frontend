@@ -1,11 +1,12 @@
 import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
+import { Archive, Download, FileText, LucideAngularModule, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
-import { MedicamentoService, MedicamentoResponse, MedicamentoRequest } from '../../core/services/medicamento.service';
+import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
@@ -17,23 +18,41 @@ export type MedSortKey = 'nombre' | 'stock' | 'precioVenta' | 'fechaVencimiento'
 @Component({
   selector: 'app-medicamentos',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CurrencyPipe, DatePipe, NavIconComponent, A11yModule],
+  imports: [CommonModule, ReactiveFormsModule, NavIconComponent, A11yModule, LucideAngularModule],
   templateUrl: './medicamentos.component.html',
   styleUrls: ['./medicamentos.component.css']
 })
 export class MedicamentosComponent implements OnInit {
+  readonly Archive = Archive;
+  readonly Download = Download;
+  readonly FileText = FileText;
+  readonly Pencil = Pencil;
+  readonly Plus = Plus;
+  readonly Search = Search;
+  readonly TriangleAlert = TriangleAlert;
+  readonly X = X;
+  readonly sortableColumns: readonly { key: MedSortKey; label: string }[] = [
+    { key: 'nombre', label: 'Medicamento' },
+    { key: 'stock', label: 'Existencias' },
+    { key: 'precioVenta', label: 'Precio de venta' },
+    { key: 'fechaVencimiento', label: 'Vencimiento' },
+  ];
   items       = signal<MedicamentoResponse[]>([]);
   categorias  = signal<CategoriaResponse[]>([]);
   proveedores = signal<ProveedorResponse[]>([]);
   loading = signal(true); saving = signal(false);
   showModal = signal(false); showConfirm = signal(false);
   editingId = signal<number|null>(null); deletingId = signal<number|null>(null);
-  error = signal(''); success = signal('');
+  error = signal('');
+  loadError = signal(false);
+  deactivating = signal(false);
   pagina = signal(0); total = signal(0); totalPag = signal(0);
   tamanio = 10; searchTerm = signal('');
   categoriaFiltro = signal('');
   proveedorFiltro = signal('');
   recetaFiltro = signal('');
+  hasFilters = computed(() => !!(this.searchTerm().trim() || this.categoriaFiltro() || this.proveedorFiltro() || this.recetaFiltro()));
+  medicamentoPorDesactivar = computed(() => this.items().find(m => m.id === this.deletingId()));
   sortKey = signal<MedSortKey | null>(null);
   sortDir = signal<'asc' | 'desc'>('asc');
   private readonly allItemsForSort = signal<MedicamentoResponse[] | null>(null);
@@ -65,15 +84,23 @@ export class MedicamentosComponent implements OnInit {
   });
 
   toggleSort(key: MedSortKey): void {
-    if (this.sortKey() === key) {
-      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortKey.set(key);
-      this.sortDir.set('asc');
-    }
+    const direction = this.sortKey() === key && this.sortDir() === 'asc' ? 'desc' : 'asc';
+    this.applySort(key, direction);
+  }
+
+  changeSort(value: string): void {
+    const [key, direction] = value.split(':');
+    const column = this.sortableColumns.find(column => column.key === key);
+    this.applySort(column?.key ?? null, direction === 'desc' ? 'desc' : 'asc');
+  }
+
+  private applySort(key: MedSortKey | null, direction: 'asc' | 'desc'): void {
+    const wasOnFirstPage = this.pagina() === 0;
+    this.sortKey.set(key);
+    this.sortDir.set(direction);
     this.pagina.set(0);
-    // Solo pedimos la lista completa cuando el servidor tiene más registros que los ya cargados
-    if (this.totalPag() > 1 && this.total() > this.items().length && !this.allItemsForSort()) {
+    if (!key || this.loading() || (!this.allItemsForSort() &&
+      (!wasOnFirstPage || (this.totalPag() > 1 && this.total() > this.items().length)))) {
       this.cargar(this.searchTerm());
     }
   }
@@ -140,6 +167,10 @@ export class MedicamentosComponent implements OnInit {
     if (initialQ) {
       this.searchTerm.set(initialQ);
     }
+    const initialCategory = this.route?.snapshot.queryParamMap.get('categoriaId') ?? '';
+    if (/^[1-9]\d*$/.test(initialCategory) && Number.isSafeInteger(Number(initialCategory))) {
+      this.categoriaFiltro.set(initialCategory);
+    }
     this.cargar();
     this.cache.getCategorias().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(c => this.categorias.set(c));
     this.cache.getProveedores().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.proveedores.set(p));
@@ -150,6 +181,8 @@ export class MedicamentosComponent implements OnInit {
   cargar(q = this.searchTerm()): void {
     this.carga?.unsubscribe();
     this.loading.set(true);
+    this.loadError.set(false);
+    q = q.trim();
     const categoria = this.categoriaFiltro();
     const proveedor = this.proveedorFiltro();
     const receta = this.recetaFiltro();
@@ -178,7 +211,7 @@ export class MedicamentosComponent implements OnInit {
         }
         this.loading.set(false);
       },
-      error: () => { this.error.set('Error al cargar.'); this.loading.set(false); }
+      error: () => { this.loadError.set(true); this.loading.set(false); }
     });
   }
 
@@ -191,12 +224,33 @@ export class MedicamentosComponent implements OnInit {
     this.pagina.set(0);
     this.cargar();
   }
+
+  clearFilters(): void {
+    this.searchTerm.set('');
+    this.categoriaFiltro.set('');
+    this.proveedorFiltro.set('');
+    this.recetaFiltro.set('');
+    this.aplicarFiltros();
+  }
+
   openCreate(): void { this.editingId.set(null); this.form.reset({ stock: 0, stockMinimo: 5, requiereReceta: false }); this.error.set(''); this.showModal.set(true); }
-  openEdit(m: MedicamentoResponse): void { this.editingId.set(m.id); this.form.patchValue({ ...m }); this.error.set(''); this.showModal.set(true); }
-  closeModal(): void { this.showModal.set(false); }
+  openEdit(m: MedicamentoResponse): void {
+    this.editingId.set(m.id);
+    this.form.reset({ ...m, fechaVencimiento: m.fechaVencimiento?.slice(0, 10) });
+    this.error.set('');
+    this.showModal.set(true);
+  }
+
+  closeModal(): void {
+    if (!this.saving()) this.showModal.set(false);
+  }
 
   save(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (this.saving()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.saving.set(true);
     const isEdit = !!this.editingId();
     const obs = isEdit ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
@@ -217,15 +271,22 @@ export class MedicamentosComponent implements OnInit {
   }
 
   confirmDelete(id: number): void { this.deletingId.set(id); this.showConfirm.set(true); }
-  cancelDelete(): void { this.showConfirm.set(false); }
+  cancelDelete(): void { if (!this.deactivating()) this.showConfirm.set(false); }
   doDelete(): void {
-    this.svc.desactivar(this.deletingId()!).subscribe({
+    const id = this.deletingId();
+    if (id === null || this.deactivating()) return;
+    this.deactivating.set(true);
+    this.svc.desactivar(id).subscribe({
       next: () => {
+        this.deactivating.set(false);
         this.showConfirm.set(false);
         toast.success('Medicamento desactivado');
         this.cargar(this.searchTerm());
       },
-      error: () => toast.error('No se pudo desactivar el medicamento.')
+      error: () => {
+        this.deactivating.set(false);
+        toast.error('No se pudo desactivar el medicamento.');
+      }
     });
   }
 
@@ -236,7 +297,11 @@ export class MedicamentosComponent implements OnInit {
     if (this.sortKey() && this.allItemsForSort()) return;
     this.cargar(this.searchTerm());
   }
-  pages(): number[] { return Array.from({ length: Math.min(this.totalPag(), 7) }, (_, i) => i); }
+  pages(): number[] {
+    const count = Math.min(this.totalPag(), 5);
+    const start = Math.max(0, Math.min(this.pagina() - 2, this.totalPag() - count));
+    return Array.from({ length: count }, (_, index) => start + index);
+  }
   stockPct(m: MedicamentoResponse): number { if (!m.stockMinimo) return 100; return Math.min(100, Math.round((m.stock / (m.stockMinimo * 4)) * 100)); }
   stockClass(m: MedicamentoResponse): string { const p = this.stockPct(m); return p <= 25 ? 'danger' : p <= 50 ? 'warn' : 'ok'; }
   diasVencer(f: string): number { return Math.ceil((new Date(f).getTime() - Date.now()) / 86400000); }
