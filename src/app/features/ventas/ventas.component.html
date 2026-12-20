@@ -1,63 +1,84 @@
 <div class="page fade-in">
-  <div class="page-header">
+  <header class="page-header ventas-header">
     <div>
+      <p class="ventas-eyebrow">Punto de venta</p>
       <h1 class="page-title"><app-nav-icon name="cart" class="page-title-icon" />Ventas</h1>
-      <p class="page-subtitle">Registro y seguimiento de ventas</p>
+      <p class="page-subtitle">Registro en mostrador, seguimiento de tickets y emisión de boletas electrónicas</p>
     </div>
     <div class="row-gap-10">
       <span class="shortcut-hint" title="Presiona F2 para abrir o registrar venta">Atajo: <kbd>F2</kbd></span>
-      <button class="btn btn-primary" (click)="openCreate()">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+      <button type="button" class="btn btn-primary" (click)="openCreate()">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
         Nueva Venta
       </button>
     </div>
-  </div>
+  </header>
 
-  <!-- Stats rápidas -->
-  <div class="stat-grid">
-    <div class="card venta-stat-card fade-in-2">
-      <div class="venta-stat-icon is-blue">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3z"/></svg>
+  <!-- KPIs: 1 tarjeta focal botánica + 2 métricas de apoyo -->
+  <section class="ventas-kpi-grid fade-in-2" aria-label="Resumen de ventas">
+    <div class="ventas-kpi-card is-hero">
+      <div class="ventas-kpi-mesh" aria-hidden="true"></div>
+      <div class="ventas-kpi-top">
+        <span class="ventas-hero-tag">
+          <span class="ventas-hero-dot" aria-hidden="true"></span>
+          Total recaudado hoy
+        </span>
       </div>
-      <div>
-        <div class="eyebrow">Ventas hoy</div>
-        <div class="stat-value stat-value-lg">{{ ventasHoy() }}</div>
-      </div>
-    </div>
-    <div class="card venta-stat-card fade-in-3">
-      <div class="venta-stat-icon is-emerald">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v.586a2.75 2.75 0 00-.845 5.217l1.82.728a1.25 1.25 0 01-.465 2.41H8.75a.75.75 0 000 1.5h.5v.5a.75.75 0 001.5 0v-.553a2.75 2.75 0 00.916-5.236l-1.82-.728a1.25 1.25 0 01.465-2.41H11.5a.75.75 0 000-1.5h-.75V5z" clip-rule="evenodd"/></svg>
-      </div>
-      <div>
-        <div class="eyebrow">Total hoy</div>
-        <div class="stat-value stat-value-lg stat-value-accent">S/. {{ totalHoy() | number:'1.2-2' }}</div>
+      <div class="ventas-hero-value">S/. {{ totalHoy() | number:'1.2-2' }}</div>
+      <div class="ventas-hero-foot">
+        Ticket promedio hoy: <strong>S/. {{ ticketPromedioHoy() | number:'1.2-2' }}</strong>
       </div>
     </div>
-    <div class="card venta-stat-card fade-in-4">
-      <div class="venta-stat-icon is-violet">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg>
+
+    <div class="card ventas-kpi-card">
+      <div class="ventas-kpi-top">
+        <span class="ventas-kpi-label">Ventas hoy</span>
+        <span class="ventas-kpi-icon"><app-nav-icon name="cart" /></span>
       </div>
-      <div>
-        <div class="eyebrow">Total ventas</div>
-        <div class="stat-value stat-value-lg">{{ items().length }}</div>
+      <div class="ventas-kpi-value">{{ ventasHoy() }}</div>
+      <div class="ventas-kpi-foot">Transacción{{ ventasHoy() !== 1 ? 'es' : '' }} completada{{ ventasHoy() !== 1 ? 's' : '' }}</div>
+    </div>
+
+    <div class="card ventas-kpi-card">
+      <div class="ventas-kpi-top">
+        <span class="ventas-kpi-label">Historial registrado</span>
+        <span class="ventas-kpi-icon"><app-nav-icon name="box" /></span>
+      </div>
+      <div class="ventas-kpi-value">{{ items().length }}</div>
+      <div class="ventas-kpi-foot">
+        <span class="ventas-foot-ok">{{ ventasCompletadas() }} completadas</span>
+        @if (ventasAnuladas() > 0) {
+          <span> · <span class="ventas-foot-danger">{{ ventasAnuladas() }} anulada{{ ventasAnuladas() !== 1 ? 's' : '' }}</span></span>
+        }
       </div>
     </div>
-  </div>
+  </section>
 
   @if (success()) { <div class="alert alert-success fade-in mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
 
-  <div class="card fade-in-2">
-    <div class="toolbar">
+  <div class="card fade-in-3">
+    <div class="toolbar ventas-toolbar">
       <div class="toolbar-left">
         <div class="search-bar">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input id="ventas-search" class="search-input" type="text" placeholder="Buscar por cliente o N°..." aria-label="Buscar por cliente o número de venta" (input)="onSearch($event)">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+          <input id="ventas-search" class="search-input" type="text" [value]="searchQ()" placeholder="Buscar por cliente o N°..." aria-label="Buscar por cliente o número de venta" (input)="onSearch($event)">
         </div>
-        <select id="ventas-filter-estado" class="filter-select" aria-label="Filtrar por estado" (change)="onFilterEstado($event)">
-          <option value="">Todos los estados</option>
-          <option value="COMPLETADA">Completadas</option>
-          <option value="ANULADA">Anuladas</option>
-        </select>
+        <div class="status-segmented" role="tablist" aria-label="Filtrar ventas por estado">
+          <button type="button" class="status-seg-btn" role="tab" [attr.aria-selected]="filterEstado() === ''" [class.is-active]="filterEstado() === ''" (click)="setEstadoFiltro('')">
+            Todas
+          </button>
+          <button type="button" class="status-seg-btn" role="tab" [attr.aria-selected]="filterEstado() === 'COMPLETADA'" [class.is-active]="filterEstado() === 'COMPLETADA'" (click)="setEstadoFiltro('COMPLETADA')">
+            Completadas
+          </button>
+          <button type="button" class="status-seg-btn" role="tab" [attr.aria-selected]="filterEstado() === 'ANULADA'" [class.is-active]="filterEstado() === 'ANULADA'" (click)="setEstadoFiltro('ANULADA')">
+            Anuladas
+          </button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <span class="ventas-result-meta">
+          {{ filtered().length }} ticket{{ filtered().length !== 1 ? 's' : '' }} · <strong>S/. {{ totalFiltrado() | number:'1.2-2' }}</strong>
+        </span>
       </div>
     </div>
 
@@ -72,6 +93,25 @@
             <div class="skeleton skeleton-line"></div>
           </div>
         }
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon"><app-nav-icon name="cart" /></div>
+        <p class="empty-title">Sin ventas que mostrar</p>
+        <p class="empty-desc">
+          @if (searchQ() || filterEstado()) {
+            No hay registros que coincidan con el filtro actual.
+          } @else {
+            Registra la primera venta para comenzar el seguimiento de caja.
+          }
+        </p>
+        <div class="empty-actions">
+          @if (searchQ() || filterEstado()) {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="limpiarFiltros()">Limpiar filtros</button>
+          } @else {
+            <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()">Nueva Venta</button>
+          }
+        </div>
       </div>
     } @else {
       <div class="table-wrapper">
@@ -92,8 +132,8 @@
               </th>
               <th>Cliente</th>
               <th>Productos</th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'totalVenta'" (click)="toggleSort('totalVenta')">
+              <th class="text-right">
+                <button type="button" class="th-sort th-sort-right" [class.is-active]="sortKey() === 'totalVenta'" (click)="toggleSort('totalVenta')">
                   Total
                   <span class="th-sort-arrow">{{ sortKey() === 'totalVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
                 </button>
@@ -104,9 +144,9 @@
           </thead>
           <tbody>
             @for (v of filtered(); track v.id) {
-              <tr>
-                <td><span class="text-mono-accent">#{{ v.id.toString().padStart(4,'0') }}</span></td>
-                <td class="text-sm">{{ v.fechaVenta | date:'dd/MM/yyyy HH:mm' }}</td>
+              <tr [class.row-anulada]="v.estado === 'ANULADA'">
+                <td><span class="ticket-chip">#{{ v.id.toString().padStart(4,'0') }}</span></td>
+                <td class="text-sm ventas-date-cell">{{ v.fechaVenta | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td>
                   @if (v.clienteNombre) {
                     <div class="text-bold">{{ v.clienteNombre }}</div>
@@ -115,23 +155,23 @@
                     <span class="badge badge-gray">Cliente ocasional</span>
                   }
                 </td>
-                <td><span class="badge badge-info">{{ v.detalles ? v.detalles.length : 0 }} ítem(s)</span></td>
-                <td class="venta-total-cell">
+                <td><span class="badge badge-info">{{ v.detalles ? v.detalles.length : 0 }} ítem{{ (v.detalles ? v.detalles.length : 0) !== 1 ? 's' : '' }}</span></td>
+                <td class="venta-total-cell text-right">
                   S/. {{ v.totalVenta | number:'1.2-2' }}
                 </td>
                 <td>
                   <span class="badge" [class.badge-success]="v.estado==='COMPLETADA'" [class.badge-danger]="v.estado==='ANULADA'">
-                    {{ v.estado }}
+                    {{ v.estado === 'COMPLETADA' ? 'Completada' : 'Anulada' }}
                   </span>
                 </td>
                 <td>
                   <div class="row-gap-6">
-                    <button class="btn btn-ghost btn-icon btn-sm" title="Ver detalle" (click)="verDetalle(v)">
-                      <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Ver boleta" aria-label="Ver boleta" (click)="verDetalle(v)">
+                      <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
                     </button>
                     @if (v.estado === 'COMPLETADA') {
-                      <button class="btn btn-ghost btn-icon btn-sm text-danger" title="Anular" (click)="anular(v.id)">
-                        <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Anular venta" aria-label="Anular venta" (click)="anular(v.id)">
+                        <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                       </button>
                     }
                   </div>

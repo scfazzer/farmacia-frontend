@@ -3,32 +3,197 @@
    cantidad es un campo angosto de apoyo, y el botón de quitar queda
    alineado al final — misma lógica de "un foco por fila" del resto
    del sistema, aplicada a un formulario dinámico. */
-.venta-stat-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
+.ventas-header {
+  align-items: flex-end;
+  margin-bottom: 18px;
+}
+.ventas-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-dark);
+  margin-bottom: 2px;
 }
 
-.venta-stat-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+.ventas-kpi-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.ventas-kpi-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+}
+.ventas-kpi-card.is-hero {
+  background: linear-gradient(145deg, #064e3b 0%, #047857 62%, #0f766e 100%);
+  border: 1px solid rgba(6, 78, 59, 0.22);
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(6, 78, 59, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ventas-kpi-mesh {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(circle at 85% 20%, black 10%, transparent 72%);
+  pointer-events: none;
+}
+.ventas-kpi-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ventas-hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(236, 253, 245, 0.9);
+}
+.ventas-hero-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.25);
+}
+.ventas-hero-value {
+  position: relative;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  margin: 10px 0 6px;
+}
+.ventas-hero-foot {
+  position: relative;
+  font-size: 0.78rem;
+  color: rgba(209, 250, 229, 0.86);
+  font-variant-numeric: tabular-nums;
+}
+.ventas-hero-foot strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+.ventas-kpi-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gray-500);
+}
+.ventas-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--gray-50);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-dark);
   flex-shrink: 0;
 }
-.venta-stat-icon.is-blue    { background: #eff6ff; color: #2563eb; }
-.venta-stat-icon.is-emerald { background: #ecfdf5; color: #059669; }
-.venta-stat-icon.is-violet  { background: #f5f3ff; color: #7c3aed; }
+.ventas-kpi-value {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--gray-900);
+  line-height: 1.15;
+  margin: 10px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ventas-kpi-foot {
+  font-size: 0.76rem;
+  color: var(--gray-500);
+  font-weight: 500;
+}
+.ventas-foot-ok     { color: var(--accent-dark); font-weight: 600; }
+.ventas-foot-danger { color: #b91c1c; font-weight: 600; }
+
+.ventas-toolbar {
+  justify-content: space-between;
+}
+.status-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--gray-100);
+  border-radius: 10px;
+}
+.status-seg-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gray-600);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.status-seg-btn:hover:not(.is-active) { color: var(--gray-900); }
+.status-seg-btn.is-active {
+  background: var(--white);
+  color: var(--gray-900);
+  box-shadow: var(--shadow-xs);
+}
+.ventas-result-meta {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+  font-variant-numeric: tabular-nums;
+}
+.ventas-result-meta strong {
+  color: var(--gray-900);
+  font-weight: 700;
+}
+
+.ticket-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-muted);
+  border: 1px solid rgba(5, 150, 105, 0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+.ventas-date-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.text-right { text-align: right; }
+.th-sort-right { justify-content: flex-end; width: 100%; }
+.row-anulada { opacity: 0.72; }
+.row-anulada td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.empty-actions { margin-top: 14px; }
 
 .venta-total-cell {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--gray-900);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .ventas-kpi-grid { grid-template-columns: 1fr; }
+  .ventas-header { align-items: stretch; }
 }
 
 .detail-meta-grid {

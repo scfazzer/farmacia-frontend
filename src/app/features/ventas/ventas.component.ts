@@ -97,6 +97,8 @@ export class VentasComponent implements OnInit {
 
   onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(); }
   onFilterEstado(e: Event): void { this.filterEstado.set((e.target as HTMLSelectElement).value); this.filter(); }
+  setEstadoFiltro(estado: string): void { this.filterEstado.set(estado); this.filter(); }
+  limpiarFiltros(): void { this.searchQ.set(''); this.filterEstado.set(''); this.filter(); }
 
   openCreate(): void {
     this.detallesArray.clear();
@@ -373,4 +375,11 @@ export class VentasComponent implements OnInit {
 
   ventasHoy(): number { const h = new Date().toDateString(); return this.items().filter(v => new Date(v.fechaVenta).toDateString() === h && v.estado === 'COMPLETADA').length; }
   totalHoy(): number { const h = new Date().toDateString(); return this.items().filter(v => new Date(v.fechaVenta).toDateString() === h && v.estado === 'COMPLETADA').reduce((s,v) => s + v.totalVenta, 0); }
+  ventasCompletadas(): number { return this.items().filter(v => v.estado === 'COMPLETADA').length; }
+  ventasAnuladas(): number { return this.items().filter(v => v.estado === 'ANULADA').length; }
+  totalFiltrado(): number { return this.filtered().filter(v => v.estado === 'COMPLETADA').reduce((s, v) => s + v.totalVenta, 0); }
+  ticketPromedioHoy(): number {
+    const count = this.ventasHoy();
+    return count > 0 ? this.totalHoy() / count : 0;
+  }
 }
