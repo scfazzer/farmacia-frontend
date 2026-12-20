@@ -228,55 +228,73 @@
       }
     </section>
 
-    <section class="card dashboard-panel dashboard-recent" aria-labelledby="dashboard-recent-title">
+    <section class="card dashboard-panel dashboard-hours" aria-labelledby="dashboard-hours-title">
       <header class="dashboard-panel-header">
-        <h2 id="dashboard-recent-title">Últimas ventas</h2>
-        <a class="btn btn-ghost dashboard-link" routerLink="/ventas">Ver todas <lucide-icon [img]="ArrowUpRight" [size]="16" aria-hidden="true" /></a>
+        <div>
+          <h2 id="dashboard-hours-title">Ventas por horario</h2>
+          <p class="dashboard-meta" id="dashboard-hours-window">Franjas de 2 horas · {{ ventasPorHorario().fechas }}</p>
+        </div>
+        <select class="form-control dashboard-hours-period" aria-label="Periodo de ventas por horario" #periodoHorario
+          [value]="diasVentasHorario()" (change)="diasVentasHorario.set(periodoHorario.value === '7' ? 7 : 28)">
+          <option value="7">Últimos 7 días</option>
+          <option value="28">Últimos 28 días</option>
+        </select>
       </header>
       @switch (salesState()) {
-        @case ('loading') { <p class="dashboard-message" role="status">Cargando ventas…</p> }
-        @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar las últimas ventas.</p> }
+        @case ('loading') { <p class="dashboard-message" role="status">Cargando ventas por horario…</p> }
+        @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar las ventas por horario.</p> }
         @default {
-          @if (resumenVentasRecientes(); as resumen) {
-            @if (resumen.operaciones > 0) {
-              <dl class="dashboard-recent-summary" aria-label="Resumen de las ventas mostradas">
-                <div>
-                  <dt>Operaciones recientes</dt>
-                  <dd>{{ resumen.operaciones }}</dd>
+          @if (ventasPorHorario(); as horario) {
+            @if (horario.total > 0) {
+              <div class="dashboard-hours-body">
+                <table class="dashboard-heatmap" aria-labelledby="dashboard-hours-title" aria-describedby="dashboard-hours-window"
+                  (keydown)="moverFocoHorario($event)">
+                  <thead>
+                    <tr>
+                      <th scope="col">Franja</th>
+                      @for (dia of horario.dias; track dia) { <th scope="col">{{ dia }}</th> }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (bloque of horario.bloques; track bloque.rango; let fila = $index) {
+                      <tr>
+                        <th scope="row" [title]="bloque.rango">{{ bloque.hora }}</th>
+                        @for (cantidad of bloque.conteos; track columna; let columna = $index) {
+                          <td>
+                            <button type="button" class="dashboard-heatmap-cell" #celdaHorario
+                              [attr.data-nivel]="cantidad === 0 ? 0 : (cantidad > horario.topeEscala * 2 / 3 ? 3 : cantidad > horario.topeEscala / 3 ? 2 : 1)"
+                              [attr.tabindex]="celdaHorarioActiva() === fila * horario.dias.length + columna ? 0 : -1"
+                              [attr.aria-label]="horario.dias[columna] + ', ' + bloque.rango + ' h, ' + cantidad + (cantidad === 1 ? ' venta' : ' ventas')"
+                              (focus)="celdaHorarioActiva.set(fila * horario.dias.length + columna)"
+                              (click)="celdaHorario.focus()">
+                              <span class="dashboard-heatmap-tooltip" aria-hidden="true">{{ cantidad | number }} {{ cantidad === 1 ? 'venta' : 'ventas' }}</span>
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <div class="dashboard-hours-scale">
+                  <div class="dashboard-hours-legend" aria-label="Escala de intensidad de ventas por franja">
+                    <span>0</span>
+                    <span class="dashboard-hours-swatches" aria-hidden="true">
+                      @for (nivel of [0, 1, 2, 3]; track nivel) { <span [attr.data-nivel]="nivel"></span> }
+                    </span>
+                    <span>{{ horario.topeEscala }}{{ horario.superaEscala ? '+' : '' }} ventas</span>
+                  </div>
                 </div>
-                <div>
-                  <dt>Completadas</dt>
-                  <dd>{{ resumen.completadas }}</dd>
-                  @if (resumen.anuladas > 0) {
-                    <dd class="dashboard-meta">{{ resumen.anuladas }} {{ resumen.anuladas === 1 ? 'anulada' : 'anuladas' }}</dd>
-                  }
-                </div>
-                <div>
-                  <dt>Importe completado</dt>
-                  <dd>S/ {{ resumen.importe | number:'1.2-2' }}</dd>
-                </div>
-              </dl>
+                <footer class="dashboard-hours-footer">
+                  <p class="dashboard-hours-total" role="status">
+                    <strong>{{ horario.total | number }}</strong> {{ horario.total === 1 ? 'venta completada' : 'ventas completadas' }}
+                  </p>
+                  <a class="btn btn-ghost dashboard-link" routerLink="/ventas">Ver historial <lucide-icon [img]="ArrowUpRight" [size]="16" aria-hidden="true" /></a>
+                </footer>
+              </div>
+            } @else {
+              <p class="dashboard-message" role="status">No hubo ventas completadas en los últimos {{ diasVentasHorario() }} días.</p>
             }
           }
-          <ul class="dashboard-list dashboard-recent-list">
-            @for (sale of ultimasVentas(); track sale.id) {
-              <li>
-                <div class="dashboard-ticket">
-                  <strong>#{{ sale.id.toString().padStart(4, '0') }}</strong>
-                  <span class="dashboard-meta">{{ sale.fechaVenta | date:'dd/MM · HH:mm' }}</span>
-                </div>
-                <div class="dashboard-customer">{{ sale.clienteNombre || 'Cliente ocasional' }}</div>
-                <div class="dashboard-row-value">
-                  <strong>S/ {{ sale.totalVenta | number:'1.2-2' }}</strong>
-                  <span class="badge" [class.badge-success]="sale.estado === 'COMPLETADA'" [class.badge-danger]="sale.estado === 'ANULADA'">
-                    {{ sale.estado === 'COMPLETADA' ? 'Completada' : sale.estado === 'ANULADA' ? 'Anulada' : sale.estado }}
-                  </span>
-                </div>
-              </li>
-            } @empty {
-              <li class="dashboard-empty">Aún no hay ventas registradas.</li>
-            }
-          </ul>
         }
       }
     </section>
@@ -285,8 +303,17 @@
       <header class="dashboard-panel-header">
         <div>
           <h2 id="dashboard-ranking-title">Medicamentos más vendidos</h2>
-          <p class="dashboard-meta">Por unidades en las ventas completadas del historial</p>
+          <p class="dashboard-meta">Por unidades en ventas completadas</p>
         </div>
+        <label class="dashboard-rank-period">
+          <span class="dashboard-meta">Periodo del ranking</span>
+          <select class="form-control" #rankingPeriodo [value]="rankingPeriod()" (change)="cambiarPeriodoRanking(rankingPeriodo.value)">
+            <option value="all">Todo el historial</option>
+            <option value="day">Hoy</option>
+            <option value="week">Esta semana</option>
+            <option value="month">Este mes</option>
+          </select>
+        </label>
       </header>
       @switch (salesState()) {
         @case ('loading') { <p class="dashboard-message" role="status">Cargando productos…</p> }
@@ -326,7 +353,7 @@
                   </div>
                 </li>
               } @empty {
-                <li class="dashboard-empty">Aún no hay productos en ventas completadas.</li>
+                <li class="dashboard-empty">No hay medicamentos vendidos en el periodo seleccionado.</li>
               }
             </ol>
           }

@@ -27,6 +27,11 @@ const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SHORT_MONTH = new Intl.DateTimeFormat('es-PE', { month: 'short' });
 const LONG_MONTH = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
 const SHORT_DATE = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit' });
+const TOPE_ESCALA_HORARIA = 10;
+
+function horaMeridiana(hora: number): string {
+  return `${hora % 12 || 12} ${hora % 24 < 12 ? 'a. m.' : 'p. m.'}`;
+}
 const ALTURA_GRAFICO_VENTAS = 220;
 
 function ajustarLienzoVentas(chart: { el: HTMLElement }): void {
@@ -90,6 +95,7 @@ export class DashboardComponent implements OnInit {
     { key: 'month', label: 'Meses', size: 12, description: 'Últimos 12 meses' },
   ];
   readonly salesPeriod = signal<SalesPeriod>('day');
+  readonly rankingPeriod = signal<SalesPeriod | 'all'>('all');
   readonly detallePeriodoAbierto = signal(false);
   readonly salesPeriodDescription = computed(() =>
     this.salesPeriods.find(period => period.key === this.salesPeriod())!.description
@@ -227,20 +233,53 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  ultimasVentas = computed<VentaResponse[]>(() =>
-    [...this.ventas()]
-      .sort((a, b) => new Date(b.fechaVenta).getTime() - new Date(a.fechaVenta).getTime())
-      .slice(0, 6)
-  );
+  readonly diasVentasHorario = signal<7 | 28>(28);
+  readonly celdaHorarioActiva = signal(0);
 
-  readonly resumenVentasRecientes = computed(() => {
-    const ventas = this.ultimasVentas();
-    const completadas = ventas.filter(venta => venta.estado === 'COMPLETADA');
+  moverFocoHorario(event: KeyboardEvent): void {
+    const pasos: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const paso = pasos[event.key];
+    const foco = event.target;
+    if (paso === undefined || !(foco instanceof HTMLButtonElement)) return;
+    if (!foco.classList.contains('dashboard-heatmap-cell')) return;
+    event.preventDefault();
+    const actual = this.celdaHorarioActiva();
+    const columna = actual % 7;
+    if ((paso === -1 && columna === 0) || (paso === 1 && columna === 6)) return;
+    const celdas = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('.dashboard-heatmap-cell');
+    celdas[actual + paso]?.focus();
+  }
+
+  readonly ventasPorHorario = computed(() => {
+    const dias = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
+    const bloques = Array.from({ length: 12 }, (_, i) => ({
+      hora: horaMeridiana(i * 2),
+      rango: `${horaMeridiana(i * 2)} – ${horaMeridiana(i * 2 + 2)}`,
+      conteos: dias.map(() => 0),
+    }));
+    const hoy = new Date();
+    const inicio = periodStart(hoy, 'day', 1 - this.diasVentasHorario()).getTime();
+    const fin = periodStart(hoy, 'day', 1).getTime();
+    let total = 0;
+    let maximo = 0;
+
+    for (const venta of this.ventas()) {
+      if (venta.estado !== 'COMPLETADA') continue;
+      const fecha = new Date(venta.fechaVenta);
+      const instante = fecha.getTime();
+      if (!(instante >= inicio && instante < fin)) continue;
+      const dia = (fecha.getDay() + 6) % 7;
+      const bloque = bloques[Math.floor(fecha.getHours() / 2)];
+      const cantidad = ++bloque.conteos[dia];
+      maximo = Math.max(maximo, cantidad);
+      total++;
+    }
+
     return {
-      operaciones: ventas.length,
-      completadas: completadas.length,
-      anuladas: ventas.filter(venta => venta.estado === 'ANULADA').length,
-      importe: completadas.reduce((total, venta) => total + venta.totalVenta, 0),
+      dias, bloques, total,
+      topeEscala: TOPE_ESCALA_HORARIA,
+      superaEscala: maximo > TOPE_ESCALA_HORARIA,
+      fechas: `${SHORT_DATE.format(inicio)} – ${SHORT_DATE.format(hoy)}`,
     };
   });
 
@@ -364,10 +403,24 @@ export class DashboardComponent implements OnInit {
     };
   });
 
+  cambiarPeriodoRanking(periodo: string): void {
+    if (periodo === 'all' || periodo === 'day' || periodo === 'week' || periodo === 'month') {
+      this.rankingPeriod.set(periodo);
+    }
+  }
+
   topMedicamentos = computed(() => {
+    const periodo = this.rankingPeriod();
+    const hoy = new Date();
+    const inicio = periodo === 'all' ? null : periodStart(hoy, periodo).getTime();
+    const fin = periodStart(hoy, 'day', 1).getTime();
     const map = new Map<number, { id: number; nombre: string; cantidad: number; total: number; imagenUrl?: string | null }>();
     for (const v of this.ventas()) {
       if (v.estado !== 'COMPLETADA' || !v.detalles) continue;
+      if (inicio !== null) {
+        const fecha = new Date(v.fechaVenta).getTime();
+        if (!(fecha >= inicio && fecha < fin)) continue;
+      }
       for (const d of v.detalles) {
         const id = d.medicamentoId;
         const prev = map.get(id) ?? { id, nombre: d.medicamentoNombre || `Item #${id}`, cantidad: 0, total: 0 };

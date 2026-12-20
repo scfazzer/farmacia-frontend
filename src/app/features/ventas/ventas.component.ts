@@ -10,6 +10,7 @@ import { VentaService, VentaResponse, VentaRequest } from '../../core/services/v
 import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
 import { ClienteService, ClienteResponse } from '../../core/services/cliente.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
+import { EMPTY, expand, reduce } from 'rxjs';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 import { MedicamentoComboboxComponent } from '../../shared/components/medicamento-combobox/medicamento-combobox.component';
 
@@ -73,6 +74,14 @@ export class VentasComponent implements OnInit {
   sortDir = signal<'asc' | 'desc'>('desc');
   montoRecibido = signal<number | null>(null);
   posSearch = signal('');
+  readonly categoriaVenta = signal('');
+  readonly categoriasVenta = computed(() => {
+    const categorias = new Map<number, string>();
+    for (const medicamento of this.medicamentos()) {
+      if (medicamento.categoriaNombre) categorias.set(medicamento.categoriaId, medicamento.categoriaNombre);
+    }
+    return [...categorias.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  });
   abrirBoletaAlGuardar = signal(true);
   private pagosRecibidos = new Map<number, number>();
   form!: FormGroup;
@@ -103,9 +112,16 @@ export class VentasComponent implements OnInit {
   cargarCatalogo(): void {
     this.catalogLoading.set(true);
     this.catalogError.set(false);
-    this.medSvc.listar(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result => {
-        this.medicamentos.set(result.contenido.filter(m => m.activo && m.stock > 0 && !this.esVencido(m.fechaVencimiento)));
+    this.medSvc.listar(0, 100).pipe(
+      expand((pagina, indice) => indice + 1 < pagina.totalPaginas ? this.medSvc.listar(indice + 1, 100) : EMPTY),
+      reduce((medicamentos, pagina) => {
+        medicamentos.push(...pagina.contenido);
+        return medicamentos;
+      }, [] as MedicamentoResponse[]),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: medicamentos => {
+        this.medicamentos.set(medicamentos.filter(m => m.activo && m.stock > 0 && !this.esVencido(m.fechaVencimiento)));
         this.catalogLoading.set(false);
       },
       error: () => {
@@ -215,6 +231,7 @@ export class VentasComponent implements OnInit {
     this.form.reset();
     this.montoRecibido.set(null);
     this.posSearch.set('');
+    this.categoriaVenta.set('');
     this.agregarDetalle();
     this.error.set('');
     this.showModal.set(true);
@@ -223,8 +240,9 @@ export class VentasComponent implements OnInit {
 
   catalogoFiltrado(): MedicamentoResponse[] {
     const q = this.posSearch().trim().toLowerCase();
-    const list = this.medicamentos();
-    if (!q) return list.slice(0, 8);
+    const categoria = this.categoriaVenta();
+    const list = this.medicamentos().filter(m => !categoria || String(m.categoriaId) === categoria);
+    if (!q) return categoria ? list : list.slice(0, 8);
     return list
       .filter(m =>
         m.nombre.toLowerCase().includes(q) ||
@@ -232,6 +250,10 @@ export class VentasComponent implements OnInit {
         (m.presentacion || '').toLowerCase().includes(q)
       )
       .slice(0, 12);
+  }
+
+  unidadesVendidas(venta: VentaResponse): number | null {
+    return venta.detalles?.reduce((total, detalle) => total + detalle.cantidad, 0) ?? null;
   }
 
   onPosSearch(e: Event): void {

@@ -189,5 +189,13 @@ describe('VentasComponent', () => {
 
     component.onPosSearch({ target: { value: 'para' } } as unknown as Event);
     expect(component.catalogoFiltrado().length).toBe(1);
+    component.medicamentos.set([MED, { ...MED, id: 2, categoriaId: 2, categoriaNombre: 'Otra categoría' }]);
+    component.categoriaVenta.set('2');
+    expect(component.catalogoFiltrado().map(m => m.id)).toEqual([2]);
+    expect(component.detallesArray.at(0).value.medicamentoId).toBe(1);
+
+    const detalle = { id: 1, medicamentoId: 1, medicamentoNombre: 'Paracetamol', medicamentoPresentacion: 'Tab',
+      cantidad: 8, precioUnitario: 5, subtotal: 40 };
+    expect(component.unidadesVendidas({ ...VENTA, detalles: [detalle, { ...detalle, id: 2, cantidad: 3 }] })).toBe(11);
   });
 });

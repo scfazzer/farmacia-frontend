@@ -61,12 +61,28 @@ describe('DashboardComponent', () => {
 
   });
 
-  it('groups completed sales by day and keeps recent sales ordered', () => {
+  it('groups completed sales by day and by weekday and time of sale', () => {
     jest.useFakeTimers().setSystemTime(new Date(2026, 11, 20, 12));
     try {
       component.ventas.set([venta(1, 19, 25), venta(2, 20, 12.5), venta(3, 20, 8, 'ANULADA'), venta(4, 13, 50)]);
 
-      expect(component.ultimasVentas().map(item => item.id)).toEqual([2, 3, 1, 4]);
+      const horario = component.ventasPorHorario();
+      expect(horario.total).toBe(3);
+      expect(horario.topeEscala).toBe(10);
+      expect(horario.superaEscala).toBe(false);
+      expect(horario.bloques[0].hora).toBe('12 a. m.');
+      expect(horario.bloques[6].hora).toBe('12 p. m.');
+      expect(horario.bloques[6].conteos).toEqual([0, 0, 0, 0, 0, 1, 2]);
+      fixture.detectChanges();
+      const selector: HTMLSelectElement = fixture.nativeElement.querySelector('.dashboard-hours-period');
+      selector.value = '7';
+      selector.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(component.ventasPorHorario().total).toBe(2);
+      expect(fixture.nativeElement.querySelector('#dashboard-hours-window').textContent).toContain('14/12 – 20/12');
+      selector.value = '28';
+      selector.dispatchEvent(new Event('change'));
+      expect(component.ventasPorHorario().total).toBe(3);
       expect(component.salesPoints()).toHaveLength(7);
       expect(component.salesPoints().slice(-2)).toEqual([
         expect.objectContaining({ fullDate: '19/12', total: 25, count: 1 }),
@@ -224,7 +240,6 @@ describe('DashboardComponent', () => {
     const dona = component.rankingDona();
     expect(dona.total).toBe(6);
     expect(dona.segmentos.map(item => item.proporcion)).toEqual([4 / 6, 2 / 6]);
-    expect(component.resumenVentasRecientes()).toEqual({ operaciones: 2, completadas: 1, anuladas: 1, importe: 30 });
   });
 
   it('keeps indicators and expiration alerts available when stock alerts fail', () => {
@@ -237,5 +252,24 @@ describe('DashboardComponent', () => {
     expect(fixture.nativeElement.querySelector('.dashboard-alerts').textContent).toContain('No se pudo consultar el stock bajo');
     expect(component.expiryState()).toBe('ready');
     expect(component.refreshing()).toBe(false);
+  });
+
+  it('filters the ranking and its donut by the selected calendar period', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 9, 12));
+    try {
+      const fechas = [new Date(2026, 11, 9), new Date(2026, 11, 7), new Date(2026, 11, 6), new Date(2026, 10, 30)];
+      component.ventas.set(fechas.map((fecha, i) => ({
+        ...venta(i, 9, 10),
+        fechaVenta: fecha.toISOString(),
+        detalles: [{ id: i, medicamentoId: 1, medicamentoNombre: 'Paracetamol', medicamentoPresentacion: 'Tab',
+          cantidad: 1, precioUnitario: 10, subtotal: 10 }],
+      })));
+      for (const [periodo, total] of [['day', 1], ['week', 2], ['month', 3], ['all', 4]] as const) {
+        component.cambiarPeriodoRanking(periodo);
+        expect(component.rankingDona().total).toBe(total);
+      }
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

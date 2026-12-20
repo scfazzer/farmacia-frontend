@@ -63,9 +63,32 @@
 }
 
 .pos-catalog-head {
+  container-type: inline-size;
   display: grid;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.pos-catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@container (min-width: 330px) {
+  .pos-catalog-controls:has(.pos-category) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+.pos-catalog-controls > * {
+  min-width: 0;
+}
+
+.pos-category {
+  min-height: 44px;
+  background-color: var(--white);
+  text-overflow: ellipsis;
 }
 
 .pos-search-input,

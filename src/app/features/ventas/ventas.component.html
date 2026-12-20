@@ -114,7 +114,7 @@
           <tr role="row">
             <th scope="col" role="columnheader">Venta</th>
             <th scope="col" role="columnheader">Cliente</th>
-            <th scope="col" role="columnheader">Productos</th>
+            <th scope="col" role="columnheader">Unidades</th>
             <th scope="col" role="columnheader">Importe</th>
             <th scope="col" role="columnheader">Estado</th>
             <th scope="col" role="columnheader">Acciones</th>
@@ -138,11 +138,8 @@
                 @if (v.clienteDni) { <span class="sales-meta">DNI {{ v.clienteDni }}</span> }
               </td>
               <td class="sale-items">
-                @if (v.detalles; as detalles) {
-                  {{ detalles.length }} {{ detalles.length === 1 ? 'ítem' : 'ítems' }}
-                } @else {
-                  0 ítems
-                }
+                <span class="sales-mobile-label" aria-hidden="true">Unidades</span>
+                {{ (unidadesVendidas(v) | number:'1.0-2') ?? '—' }}
               </td>
               <td class="sale-amount">
                 <span class="sales-mobile-label" aria-hidden="true">Importe</span>
@@ -220,10 +217,21 @@
             <div class="pos-catalog-box">
               <div class="pos-catalog-head">
                 <label class="pos-section-title" for="pos-catalog-search">Agregar medicamentos</label>
-                <div class="search-bar pos-search-bar">
-                  <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-                  <input id="pos-catalog-search" type="text" class="search-input pos-search-input" autocomplete="off" cdkFocusInitial
-                    placeholder="Nombre o principio activo" [value]="posSearch()" (input)="onPosSearch($event)">
+                <div class="pos-catalog-controls">
+                  <div class="search-bar pos-search-bar">
+                    <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+                    <input id="pos-catalog-search" type="text" class="search-input pos-search-input" autocomplete="off" cdkFocusInitial
+                      placeholder="Nombre o principio activo" [value]="posSearch()" (input)="onPosSearch($event)">
+                  </div>
+                  @if (categoriasVenta().length > 0) {
+                    <select class="form-control pos-category" #categoria aria-label="Categoría del catálogo"
+                      [value]="categoriaVenta()" (change)="categoriaVenta.set(categoria.value)">
+                      <option value="">Todas las categorías</option>
+                      @for (opcion of categoriasVenta(); track opcion[0]) {
+                        <option [value]="opcion[0]">{{ opcion[1] }}</option>
+                      }
+                    </select>
+                  }
                 </div>
               </div>
               <div class="pos-quick-grid">
@@ -255,7 +263,7 @@
                       <button type="button" class="btn btn-secondary" (click)="cargarCatalogo()">Reintentar</button>
                     </div>
                   } @else {
-                    <p class="pos-catalog-feedback">{{ posSearch().trim() ? 'No encontramos coincidencias.' : 'No hay medicamentos disponibles en el catálogo.' }}</p>
+                    <p class="pos-catalog-feedback">{{ posSearch().trim() || categoriaVenta() ? 'No encontramos coincidencias.' : 'No hay medicamentos disponibles en el catálogo.' }}</p>
                   }
                 }
               </div>
