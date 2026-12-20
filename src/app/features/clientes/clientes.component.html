@@ -1,160 +1,207 @@
-<div class="page fade-in">
-  <div class="page-header">
+<div class="page clientes-page">
+  <header class="page-header clientes-header">
     <div>
-      <h1 class="page-title"><app-nav-icon name="users" class="page-title-icon" />Clientes</h1>
-      <p class="page-subtitle">Registro y gestión de clientes</p>
+      <h1 class="page-title"><app-nav-icon name="users" class="page-title-icon" aria-hidden="true" />Clientes</h1>
+      <p class="page-subtitle">Consulta y actualiza las fichas de clientes de la farmacia.</p>
     </div>
-    <button class="btn btn-primary" (click)="openCreate()">
-      <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-      Nuevo Cliente
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <lucide-icon [img]="Plus" [size]="18" aria-hidden="true" />
+      Nuevo cliente
     </button>
-  </div>
+  </header>
 
-  @if (success()) { <div class="alert alert-success fade-in mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
-  @if (error() && !showModal()) { <div class="alert alert-danger fade-in mb-16">{{ error() }}</div> }
-
-  <div class="card">
-    <div class="toolbar">
-      <div class="toolbar-left">
-        <div class="search-bar">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input id="cli-search" class="search-input" type="text" placeholder="Buscar por nombre, DNI o email..." aria-label="Buscar por nombre, DNI o email" (input)="onSearch($event)">
-        </div>
+  <section class="card directorio" aria-labelledby="directorio-titulo">
+    <div class="directorio-header">
+      <div class="directorio-heading">
+        <h2 id="directorio-titulo">Directorio de clientes</h2>
+        @if (!loading() && !loadError()) {
+          <p class="directorio-count" role="status">
+            @if (searchQ().trim()) {
+              {{ filtered().length }} de {{ items().length }} clientes
+            } @else {
+              {{ items().length }} {{ items().length === 1 ? 'cliente registrado' : 'clientes registrados' }}
+            }
+          </p>
+        }
       </div>
-      <div class="toolbar-right">
-        <span class="text-muted text-sm">{{ filtered().length }} cliente{{ filtered().length !== 1 ? 's' : '' }}</span>
+      <div class="directorio-controls">
+        <div class="cliente-search">
+          <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+          <input id="cli-search" #searchInput type="text" class="form-control" autocomplete="off"
+            placeholder="Buscar por nombre, DNI o correo" aria-label="Buscar por nombre, DNI o correo"
+            [value]="searchQ()" (input)="onSearch($event)">
+          @if (searchQ()) {
+            <button type="button" class="btn btn-ghost btn-icon" aria-label="Limpiar búsqueda"
+              (click)="clearSearch(); searchInput.focus()">
+              <lucide-icon [img]="X" [size]="16" aria-hidden="true" />
+            </button>
+          }
+        </div>
+        <select class="form-control directorio-sort" aria-label="Ordenar clientes"
+          [value]="sortOrder()" (change)="changeSort($event)">
+          <option value="">Orden original</option>
+          <option value="nombre:asc">Nombre (A–Z)</option>
+          <option value="nombre:desc">Nombre (Z–A)</option>
+          <option value="dni:asc">DNI ascendente</option>
+          <option value="dni:desc">DNI descendente</option>
+        </select>
       </div>
     </div>
 
     @if (loading()) {
-      <div class="skeleton-table">
-        @for (row of [1,2,3,4,5]; track row) {
-          <div class="skeleton-row">
-            <div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line-sm"></div></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-          </div>
-        }
+      <div class="directorio-state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando clientes…</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="directorio-state">
+        <p class="empty-title" role="alert">No se pudo cargar el directorio</p>
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
       </div>
     } @else if (filtered().length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="32"><path stroke-linecap="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
-        <p class="empty-title">Sin clientes</p>
-        <p class="empty-desc">Agrega el primer cliente registrado.</p>
+      <div class="directorio-state">
+        <div class="empty-icon"><app-nav-icon name="users" aria-hidden="true" /></div>
+        @if (searchQ().trim()) {
+          <p class="empty-title">No encontramos coincidencias</p>
+          <p>Prueba con otro nombre, DNI o correo.</p>
+          <button type="button" class="btn btn-secondary" (click)="clearSearch(); searchInput.focus()">Limpiar búsqueda</button>
+        } @else {
+          <p class="empty-title">Aún no hay clientes registrados</p>
+          <p>Crea la primera ficha para empezar.</p>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">Registrar cliente</button>
+        }
       </div>
     } @else {
-      <div class="table-wrapper">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'nombre'" (click)="toggleSort('nombre')">
-                  Cliente
-                  <span class="th-sort-arrow">{{ sortKey() === 'nombre' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'dni'" (click)="toggleSort('dni')">
-                  DNI
-                  <span class="th-sort-arrow">{{ sortKey() === 'dni' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>Contacto</th>
-              <th>Dirección</th>
-              <th>F. Nacimiento</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of filtered(); track c.id) {
-              <tr>
-                <td>
-                  <div class="row-gap-10">
-                    <div class="avatar avatar-sm">
-                      {{ c.nombre.charAt(0) }}
-                    </div>
-                    <span class="text-bold">{{ c.nombre }}</span>
+      <table class="table clientes-table" role="table" aria-labelledby="directorio-titulo">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Cliente</th>
+            <th role="columnheader" scope="col">Contacto</th>
+            <th role="columnheader" scope="col">Dirección y nacimiento</th>
+            <th role="columnheader" scope="col">Estado</th>
+            <th role="columnheader" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (c of filtered(); track c.id) {
+            <tr role="row">
+              <td role="cell" class="cliente-identity">
+                <div class="cliente-ficha">
+                  <span class="cliente-initials" aria-hidden="true">{{ initials(c.nombre) }}</span>
+                  <div>
+                    <strong>{{ c.nombre }}</strong>
+                    <span class="cliente-meta">DNI {{ c.dni }}</span>
                   </div>
-                </td>
-                <td style="font-family:monospace;font-size:.9rem;font-weight:600">{{ c.dni }}</td>
-                <td>
-                  @if (c.telefono) { <div class="text-sm"><svg viewBox="0 0 20 20" fill="currentColor" width="13" class="inline-icon"><path d="M2 3.5A1.5 1.5 0 013.5 2h1.148a1.5 1.5 0 011.465 1.175l.716 3.223a1.5 1.5 0 01-.826 1.68l-1.293.646a11.037 11.037 0 006.105 6.105l.646-1.293a1.5 1.5 0 011.68-.826l3.223.716A1.5 1.5 0 0118 14.35V15.5a1.5 1.5 0 01-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 013.43 8.326 13.019 13.019 0 013 5V3.5z"/></svg> {{ c.telefono }}</div> }
-                  @if (c.email) { <div class="text-xs">{{ c.email }}</div> }
-                </td>
-                <td style="max-width:180px;font-size:.82rem;color:var(--gray-600)">{{ c.direccion || '—' }}</td>
-                <td style="font-size:.85rem">{{ c.fechaNacimiento ? (c.fechaNacimiento | date:'dd/MM/yyyy') : '—' }}</td>
-                <td>
-                  <button class="badge badge-toggle"
-                    [class.badge-success]="c.activo" [class.badge-gray]="!c.activo"
-                    (click)="toggleEstado(c)">
-                    {{ c.activo ? 'Activo' : 'Inactivo' }}
-                  </button>
-                </td>
-                <td>
-                  <button class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(c)">
-                    <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </td>
+              <td role="cell" class="cliente-contact">
+                <span class="cliente-mobile-label" aria-hidden="true">Contacto</span>
+                @if (c.telefono) { <span class="cliente-phone">{{ c.telefono }}</span> }
+                @if (c.email) { <span class="cliente-meta">{{ c.email }}</span> }
+                @if (!c.telefono && !c.email) { <span class="cliente-meta">Sin datos de contacto</span> }
+              </td>
+              <td role="cell" class="cliente-details">
+                <span class="cliente-mobile-label" aria-hidden="true">Dirección y nacimiento</span>
+                @if (c.direccion) { <span>{{ c.direccion }}</span> }
+                @if (c.fechaNacimiento) {
+                  <span class="cliente-meta">Nac. {{ c.fechaNacimiento | date:'dd/MM/yyyy' }}</span>
+                }
+                @if (!c.direccion && !c.fechaNacimiento) { <span class="cliente-meta">Sin datos adicionales</span> }
+              </td>
+              <td role="cell" class="cliente-state">
+                <button type="button" class="cliente-status" [class.cliente-status-active]="c.activo"
+                  [attr.aria-label]="c.activo ? 'Activo. Desactivar a ' + c.nombre : 'Inactivo. Activar a ' + c.nombre"
+                  [title]="c.activo ? 'Desactivar cliente' : 'Activar cliente'"
+                  [disabled]="changingId() !== null" (click)="toggleEstado(c)">
+                  <span class="cliente-status-dot" aria-hidden="true"></span>
+                  {{ changingId() === c.id ? 'Actualizando…' : c.activo ? 'Activo' : 'Inactivo' }}
+                </button>
+              </td>
+              <td role="cell" class="cliente-actions">
+                <button type="button" class="btn btn-ghost cliente-edit"
+                  [attr.aria-label]="'Editar ficha de ' + c.nombre" (click)="openEdit(c)">
+                  <lucide-icon [img]="Pencil" [size]="15" aria-hidden="true" />
+                  Editar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     }
-  </div>
+  </section>
 </div>
 
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
-    <div class="modal" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+  <div class="modal-overlay cliente-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <form class="modal cliente-modal" role="dialog" aria-modal="true" aria-labelledby="cliente-modal-titulo"
+      cdkTrapFocus cdkTrapFocusAutoCapture [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2>{{ editingId() ? 'Editar Cliente' : 'Nuevo Cliente' }}</h2>
-        <button class="btn btn-ghost btn-icon" (click)="closeModal()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+        <div>
+          <h2 id="cliente-modal-titulo">{{ editingId() ? 'Editar ficha de cliente' : 'Nuevo cliente' }}</h2>
+          <p class="cliente-meta">Los campos marcados con * son obligatorios.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar ficha"
+          [disabled]="saving()" (click)="closeModal()">
+          <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
         </button>
       </div>
       <div class="modal-body">
-        @if (error()) { <div class="alert alert-danger mb-14">{{ error() }}</div> }
-        <form [formGroup]="form">
+        @if (error()) { <div class="alert alert-danger mb-14" role="alert">{{ error() }}</div> }
+        <fieldset class="cliente-fields" [disabled]="saving()">
+          <legend>Identificación</legend>
           <div class="form-grid">
             <div class="form-group col-span-2">
               <label class="form-label" for="cli-nombre">Nombre completo *</label>
-              <input id="cli-nombre" class="form-control" formControlName="nombre" [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched" placeholder="Juan Pérez Torres">
+              <input id="cli-nombre" class="form-control" required cdkFocusInitial formControlName="nombre"
+                [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched">
+              @if (f['nombre'].invalid && f['nombre'].touched) {
+                <span class="form-error">Ingresa el nombre completo.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="cli-dni">DNI *</label>
-              <input id="cli-dni" class="form-control" formControlName="dni" [class.is-invalid]="f['dni'].invalid && f['dni'].touched" placeholder="12345678" maxlength="8">
-              @if (f['dni'].errors?.['pattern'] && f['dni'].touched) { <span class="form-error">Debe tener exactamente 8 dígitos</span> }
+              <input id="cli-dni" class="form-control" required inputmode="numeric" maxlength="8" formControlName="dni"
+                [class.is-invalid]="f['dni'].invalid && f['dni'].touched">
+              @if (f['dni'].invalid && f['dni'].touched) {
+                <span class="form-error">Ingresa los 8 dígitos del DNI.</span>
+              }
             </div>
             <div class="form-group">
-              <label class="form-label" for="cli-telefono">Teléfono</label>
-              <input id="cli-telefono" class="form-control" formControlName="telefono" placeholder="987654321">
-            </div>
-            <div class="form-group col-span-2">
-              <label class="form-label" for="cli-email">Email</label>
-              <input id="cli-email" class="form-control" type="email" formControlName="email" [class.is-invalid]="f['email'].invalid && f['email'].touched">
-            </div>
-            <div class="form-group col-span-2">
-              <label class="form-label" for="cli-direccion">Dirección</label>
-              <input id="cli-direccion" class="form-control" formControlName="direccion" placeholder="Jr. Los Pinos 123, Surco">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="cli-fecha-nac">Fecha de Nacimiento</label>
+              <label class="form-label" for="cli-fecha-nac">Fecha de nacimiento</label>
               <input id="cli-fecha-nac" class="form-control" type="date" formControlName="fechaNacimiento">
             </div>
           </div>
-        </form>
+        </fieldset>
+        <fieldset class="cliente-fields" [disabled]="saving()">
+          <legend>Datos de contacto</legend>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="cli-telefono">Teléfono</label>
+              <input id="cli-telefono" class="form-control" type="tel" formControlName="telefono">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cli-email">Correo electrónico</label>
+              <input id="cli-email" class="form-control" type="email" formControlName="email"
+                [class.is-invalid]="f['email'].invalid && f['email'].touched">
+              @if (f['email'].invalid && f['email'].touched) {
+                <span class="form-error">Ingresa un correo electrónico válido.</span>
+              }
+            </div>
+            <div class="form-group col-span-2">
+              <label class="form-label" for="cli-direccion">Dirección</label>
+              <input id="cli-direccion" class="form-control" formControlName="direccion">
+            </div>
+          </div>
+        </fieldset>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()">
-          @if (saving()) { <div class="spinner spinner-sm"></div> }
-          {{ editingId() ? 'Actualizar' : 'Crear' }}
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
+          {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Registrar cliente' }}
         </button>
       </div>
-    </div>
+    </form>
   </div>
 }

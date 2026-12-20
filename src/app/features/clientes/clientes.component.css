@@ -1,1 +1,306 @@
+.clientes-header {
+  gap: 16px;
+  margin-bottom: 24px;
+}
 
+.clientes-header .page-title {
+  font-size: clamp(1.75rem, 2.5vw, 2rem);
+  letter-spacing: -.035em;
+}
+
+.directorio {
+  box-shadow: none;
+  container-type: inline-size;
+}
+
+.directorio-header {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.directorio-heading h2 {
+  font-size: 1.125rem;
+  letter-spacing: -.025em;
+}
+
+.directorio-count,
+.cliente-meta {
+  display: block;
+  color: var(--text-tertiary);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.directorio-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.cliente-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.cliente-search > lucide-icon {
+  position: absolute;
+  inset: 0 auto 0 12px;
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.cliente-search .form-control {
+  padding-inline: 40px 48px;
+}
+
+.cliente-search .btn {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+}
+
+.directorio-sort {
+  width: auto;
+  min-width: 164px;
+}
+
+.directorio-controls .form-control,
+.clientes-header .btn,
+.cliente-modal .btn,
+.cliente-edit {
+  min-height: 44px;
+}
+
+.clientes-table {
+  table-layout: fixed;
+}
+
+.clientes-table th {
+  font-size: .75rem;
+  text-transform: none;
+  letter-spacing: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.clientes-table th,
+.clientes-table td {
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.clientes-table :is(th, td):first-child {
+  padding-left: 24px;
+}
+
+.clientes-table :is(th, td):last-child {
+  padding-right: 24px;
+}
+
+.clientes-table th:first-child { width: 28%; }
+.clientes-table th:nth-child(2) { width: 25%; }
+.clientes-table th:nth-last-child(2) { width: 124px; }
+.clientes-table th:last-child { width: 112px; }
+
+.cliente-ficha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cliente-ficha strong {
+  color: var(--text-primary);
+  font-size: .9375rem;
+}
+
+.cliente-initials {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--accent-muted);
+  color: var(--accent-deep);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+.cliente-phone {
+  font-variant-numeric: tabular-nums;
+}
+
+.cliente-mobile-label {
+  display: none;
+}
+
+.cliente-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--gray-100);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cliente-status-active {
+  background: var(--accent-muted);
+  color: var(--accent-deep);
+}
+
+.cliente-status:hover:enabled {
+  border-color: currentColor;
+}
+
+.cliente-status:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.cliente-edit {
+  color: var(--text-secondary);
+}
+
+.directorio :is(button, select):focus-visible,
+.cliente-modal button:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+
+.directorio-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.directorio-state .empty-icon {
+  margin: 0;
+  background: var(--accent-muted);
+  color: var(--accent-deep);
+}
+
+.cliente-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cliente-modal .modal-header {
+  gap: 12px;
+}
+
+.cliente-modal .modal-header .btn {
+  flex-shrink: 0;
+  width: 44px;
+}
+
+.cliente-fields {
+  min-inline-size: 0;
+  border: 0;
+}
+
+.cliente-fields + .cliente-fields {
+  margin-top: 20px;
+}
+
+.cliente-fields legend {
+  margin-bottom: 12px;
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.cliente-fields .form-group {
+  margin-bottom: 0;
+}
+
+@container (max-width: 720px) {
+  .clientes-table, .clientes-table tbody {
+    display: block;
+  }
+
+  .clientes-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .clientes-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .clientes-table tbody td,
+  .clientes-table tbody td:is(:first-child, :last-child) {
+    padding: 0;
+    border: 0;
+  }
+
+  .cliente-identity { grid-area: 1 / 1; }
+  .cliente-contact { grid-area: 2 / 1; }
+  .cliente-details { grid-area: 3 / 1; }
+  .cliente-state { grid-area: 2 / 2; justify-self: end; }
+  .cliente-actions { grid-area: 3 / 2; justify-self: end; }
+
+  .cliente-mobile-label {
+    display: block;
+    color: var(--text-tertiary);
+    font-size: .75rem;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 540px) {
+  .clientes-header,
+  .directorio-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .directorio-header,
+  .clientes-table tbody tr {
+    padding-inline: 16px;
+  }
+
+  .directorio-sort {
+    width: 100%;
+  }
+
+  .cliente-modal :is(.modal-header, .modal-body, .modal-footer) {
+    padding-inline: 16px;
+  }
+
+  .cliente-modal .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cliente-modal .col-span-2 {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cliente-overlay, .cliente-modal {
+    animation: none;
+  }
+}

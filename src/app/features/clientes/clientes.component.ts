@@ -2,8 +2,9 @@ import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
+import { LucideAngularModule, Pencil, Plus, Search, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
-import { ClienteService, ClienteResponse, ClienteRequest } from '../../core/services/cliente.service';
+import { ClienteService, ClienteResponse } from '../../core/services/cliente.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
@@ -12,21 +13,25 @@ export type ClienteSortKey = 'nombre' | 'dni';
 @Component({
   selector: 'app-clientes',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatePipe, NavIconComponent, A11yModule],
+  imports: [CommonModule, ReactiveFormsModule, DatePipe, NavIconComponent, A11yModule, LucideAngularModule],
   templateUrl: './clientes.component.html',
   styleUrls: ['./clientes.component.css']
 })
 export class ClientesComponent implements OnInit {
   private readonly cache = inject(CatalogoCacheService);
+  readonly Pencil = Pencil;
+  readonly Plus = Plus;
+  readonly Search = Search;
+  readonly X = X;
   items   = signal<ClienteResponse[]>([]);
   filtered = signal<ClienteResponse[]>([]);
   loading = signal(true); saving = signal(false);
-  showModal = signal(false); showConfirm = signal(false);
+  showModal = signal(false);
   editingId = signal<number|null>(null); changingId = signal<number|null>(null);
-  error = signal(''); success = signal('');
+  error = signal('');
+  loadError = signal(false);
   searchQ = signal('');
-  sortKey = signal<ClienteSortKey | null>(null);
-  sortDir = signal<'asc' | 'desc'>('asc');
+  sortOrder = signal('');
   form!: FormGroup;
 
   constructor(private svc: ClienteService, private fb: FormBuilder) {}
@@ -43,43 +48,62 @@ export class ClientesComponent implements OnInit {
 
   cargar(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.svc.listar().subscribe({
       next: r => { this.items.set(r); this.filter(); this.loading.set(false); },
-      error: () => { this.error.set('Error al cargar.'); this.loading.set(false); }
+      error: () => { this.loadError.set(true); this.loading.set(false); }
     });
   }
 
   filter(): void {
-    const q = this.searchQ().toLowerCase();
+    const q = this.searchQ().trim().toLocaleLowerCase('es-PE');
     let list = !q ? this.items() : this.items().filter(c =>
       c.nombre.toLowerCase().includes(q) || c.dni.includes(q) ||
       (c.email || '').toLowerCase().includes(q)
     );
-    const key = this.sortKey();
-    if (key) {
-      const dir = this.sortDir() === 'asc' ? 1 : -1;
-      list = [...list].sort((a, b) => a[key].localeCompare(b[key]) * dir);
+    const [key, direction] = this.sortOrder().split(':');
+    if (key === 'nombre' || key === 'dni') {
+      const multiplier = direction === 'desc' ? -1 : 1;
+      list = [...list].sort((a, b) => a[key].localeCompare(b[key], 'es-PE') * multiplier);
     }
     this.filtered.set(list);
   }
 
-  toggleSort(key: ClienteSortKey): void {
-    if (this.sortKey() === key) {
-      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortKey.set(key);
-      this.sortDir.set('asc');
-    }
+  changeSort(event: Event): void {
+    this.sortOrder.set((event.target as HTMLSelectElement).value);
     this.filter();
+  }
+
+  clearSearch(): void {
+    this.searchQ.set('');
+    this.filter();
+  }
+
+  initials(nombre: string): string {
+    return nombre.trim().split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('').toUpperCase();
   }
 
   onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(); }
   openCreate(): void { this.editingId.set(null); this.form.reset(); this.error.set(''); this.showModal.set(true); }
-  openEdit(c: ClienteResponse): void { this.editingId.set(c.id); this.form.patchValue({...c}); this.error.set(''); this.showModal.set(true); }
-  closeModal(): void { this.showModal.set(false); }
+  openEdit(c: ClienteResponse): void {
+    this.editingId.set(c.id);
+    this.form.reset({ ...c, fechaNacimiento: c.fechaNacimiento?.slice(0, 10) });
+    this.error.set('');
+    this.showModal.set(true);
+  }
+
+  closeModal(): void {
+    if (!this.saving()) {
+      this.showModal.set(false);
+    }
+  }
 
   save(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (this.saving()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.saving.set(true);
     const isEdit = !!this.editingId();
     const obs = isEdit ? this.svc.actualizar(this.editingId()!, this.form.value) : this.svc.crear(this.form.value);
@@ -101,13 +125,19 @@ export class ClientesComponent implements OnInit {
   }
 
   toggleEstado(c: ClienteResponse): void {
+    if (this.changingId() !== null) return;
+    this.changingId.set(c.id);
     this.svc.cambiarEstado(c.id, !c.activo).subscribe({
       next: () => {
+        this.changingId.set(null);
         this.cache.invalidarClientes();
         toast.success(`Cliente ${!c.activo ? 'activado' : 'desactivado'}`);
         this.cargar();
       },
-      error: () => toast.error('No se pudo cambiar el estado.')
+      error: () => {
+        this.changingId.set(null);
+        toast.error('No se pudo cambiar el estado.');
+      }
     });
   }
   get f() { return this.form.controls; }
