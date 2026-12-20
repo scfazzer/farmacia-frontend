@@ -97,6 +97,7 @@ describe('DashboardComponent', () => {
       component.salesPeriod.set('week');
       expect(component.salesPoints()).toHaveLength(8);
       expect(component.salesPoints().slice(-2).map(({ total, count }) => [total, count])).toEqual([[33, 2], [12, 1]]);
+      expect(component.ventasSemana()).toEqual({ total: 12, count: 1 });
 
       component.salesPeriod.set('month');
       expect(component.salesPoints()).toHaveLength(12);
@@ -115,9 +116,9 @@ describe('DashboardComponent', () => {
 
     component.cargar(true);
     expect(component.stockBajo()).toHaveLength(7);
-    expect(component.alertasVisibles()).toHaveLength(5);
+    expect(component.alertasVisibles()).toHaveLength(4);
     component.alertPage.set(1);
-    expect(component.alertasVisibles().map(item => item.id)).toEqual([6, 7]);
+    expect(component.alertasVisibles().map(item => item.id)).toEqual([5, 6, 7]);
     component.seleccionarAlerta('vencer');
     expect(component.alertPage()).toBe(0);
     component.seleccionarAlerta('stock');
@@ -143,6 +144,45 @@ describe('DashboardComponent', () => {
       expect(notification).toHaveBeenCalledWith('No se pudo abrir el catálogo de medicamentos.');
     } finally {
       notification.mockRestore();
+    }
+  });
+
+  it('uses available panel height before paginating alerts', () => {
+    const originalObserver = globalThis.ResizeObserver;
+    let resizeList: ((height: number) => void) | undefined;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resizeList = height => callback([{ contentRect: { height } } as ResizeObserverEntry], this);
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    const resizedFixture = TestBed.createComponent(DashboardComponent);
+    try {
+      dashMock.getStockBajo.mockReturnValue(of(Array.from({ length: 7 }, (_, id) => ({ id, stock: id }))));
+      resizedFixture.detectChanges();
+      const dashboard = resizedFixture.componentInstance;
+      resizeList!(352);
+      expect(dashboard.alertasVisibles()).toHaveLength(4);
+      dashboard.alternarDetallePeriodo();
+      resizeList!(424);
+      expect(dashboard.alertasVisibles()).toHaveLength(5);
+      resizeList!(504);
+      expect(dashboard.alertasVisibles()).toHaveLength(7);
+      expect(dashboard.alertPages()).toBe(1);
+      dashboard.porVencer.set(dashboard.stockBajo());
+      dashboard.stockBajo.update(items => items.slice(0, 1));
+      dashboard.seleccionarAlerta('vencer');
+      dashboard.seleccionarAlerta('stock');
+      dashboard.seleccionarAlerta('vencer');
+      expect(dashboard.alertasVisibles()).toHaveLength(7);
+      dashboard.alternarDetallePeriodo();
+      expect(dashboard.alertPage()).toBe(0);
+      expect(dashboard.alertasVisibles()).toHaveLength(4);
+    } finally {
+      resizedFixture.destroy();
+      globalThis.ResizeObserver = originalObserver;
     }
   });
 

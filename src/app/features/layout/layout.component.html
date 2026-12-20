@@ -13,7 +13,7 @@
         aria-controls="desktop-navigation" [attr.aria-expanded]="!collapsed()"
         [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [title]="collapsed() ? 'Expandir menú' : null">
         <span class="collapse-icon" [class.is-flipped]="collapsed()" aria-hidden="true"><app-nav-icon name="collapse" /></span>
-        @if (!collapsed()) { <span>Contraer menú</span> }
+        <span class="nav-item-label" [attr.aria-hidden]="collapsed() ? 'true' : null">Contraer menú</span>
       </button>
     </div>
   </aside>
@@ -85,26 +85,22 @@
 <ng-template #brand let-compact="compact" let-mobile="mobile">
   <a routerLink="/dashboard" class="brand-link" aria-label="SaludPlus, inicio" (click)="mobile && closeMobile()">
     <span class="brand-icon" aria-hidden="true"><lucide-icon [img]="Plus" [size]="24" [strokeWidth]="2.5" /></span>
-    @if (!compact) {
-      <span class="brand-text">
-        <strong>SaludPlus</strong>
-        <small>Gestión farmacéutica</small>
-      </span>
-    }
+    <span class="brand-text" [attr.aria-hidden]="compact ? 'true' : null">
+      <strong>SaludPlus</strong>
+      <small>Gestión farmacéutica</small>
+    </span>
   </a>
 </ng-template>
 
 <ng-template #navigation let-compact="compact" let-mobile="mobile">
   @for (group of visibleGroups(); track group.label) {
     <div class="nav-group">
-      @if (!compact) {
-        <p class="nav-group-label">{{ group.label }}</p>
-      }
+      <p class="nav-group-label" [attr.aria-hidden]="compact ? 'true' : null">{{ group.label }}</p>
       @for (item of group.items; track item.route) {
         <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item"
           [attr.aria-label]="compact ? item.label : null" [title]="compact ? item.label : null" (click)="mobile && closeMobile()">
           <app-nav-icon class="nav-item-icon" [name]="item.icon" aria-hidden="true" />
-          @if (!compact) { <span class="nav-item-label">{{ item.label }}</span> }
+          <span class="nav-item-label" [attr.aria-hidden]="compact ? 'true' : null">{{ item.label }}</span>
         </a>
       }
     </div>

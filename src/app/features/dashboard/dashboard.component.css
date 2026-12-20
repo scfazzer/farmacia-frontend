@@ -83,7 +83,7 @@
 
 .dashboard-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1.1fr)) repeat(2, minmax(0, .85fr));
   margin-bottom: 16px;
   overflow: hidden;
 }
@@ -150,8 +150,19 @@
   gap: 16px;
 }
 
-.dashboard-activity { grid-area: activity; }
-.dashboard-alerts { grid-area: alerts; }
+.dashboard-activity {
+  grid-area: activity;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-alerts {
+  grid-area: alerts;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
 .dashboard-recent { grid-area: recent; }
 .dashboard-ranking { grid-area: ranking; }
 
@@ -186,8 +197,18 @@
 }
 
 .dashboard-chart {
+  position: relative;
+  container-type: size;
+  flex: 1 0 220px;
   min-width: 0;
-  padding: 0 12px;
+  overflow: hidden;
+}
+
+.dashboard-chart apx-chart {
+  position: absolute;
+  inset: 0 12px auto;
+  block-size: 220px;
+  display: block;
 }
 
 .dashboard-chart-data {
@@ -195,19 +216,59 @@
   padding-inline: 20px;
 }
 
-.dashboard-chart-data summary {
-  display: list-item;
-  width: fit-content;
+.dashboard-chart-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 44px;
-  align-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--accent-dark);
   font-size: .8125rem;
   font-weight: 600;
   cursor: pointer;
 }
 
+.dashboard-chart-toggle lucide-icon {
+  transition: transform 280ms ease;
+}
+
+.dashboard-chart-toggle[aria-expanded='true'] lucide-icon {
+  transform: rotate(90deg);
+}
+
+.dashboard-chart-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms cubic-bezier(.25, .65, .35, 1);
+}
+
+.dashboard-chart-disclosure.is-open {
+  grid-template-rows: 1fr;
+}
+
+.dashboard-chart-disclosure-body {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
 .dashboard-chart-data dl {
+  max-block-size: 17rem;
+  overflow-y: auto;
   padding-bottom: 12px;
+}
+
+.dashboard-chart-data dl:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-chart-toggle lucide-icon,
+  .dashboard-chart-disclosure {
+    transition: none;
+  }
 }
 
 .dashboard-chart-data dl > div {
@@ -335,14 +396,53 @@
   grid-template-columns: minmax(84px, .85fr) minmax(0, 1.35fr) auto;
 }
 
-.dashboard-alert-pagination {
+.dashboard-alerts .dashboard-alert-body {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  flex-direction: column;
+  flex: 1 0 0;
+  contain: size;
+  min-block-size: var(--alert-min-height);
+  overflow: hidden;
+  transition: min-block-size 320ms cubic-bezier(.25, .65, .35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-alerts .dashboard-alert-body {
+    transition: none;
+  }
+}
+
+.dashboard-alert-body .dashboard-list {
+  flex-shrink: 0;
+}
+
+.dashboard-alert-body .dashboard-list > li:not(.dashboard-empty) {
+  block-size: var(--alert-row-height);
+  padding-block: 6px;
+}
+
+.dashboard-alert-body .medicamento-identidad .dashboard-item-link,
+.dashboard-alert-body .medicamento-identidad .dashboard-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-alert-pagination {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  margin-top: auto;
+  padding: 4px 12px;
+  block-size: var(--alert-footer-height);
   border-top: 1px solid var(--border-subtle);
+}
+
+.dashboard-alert-pagination .dashboard-meta {
+  text-align: center;
 }
 
 .dashboard-recent-summary {
@@ -472,6 +572,23 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'alerts' 'activity' 'recent' 'ranking';
   }
+
+  .dashboard-summary {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .dashboard-metric {
+    grid-column: span 2;
+  }
+
+  .dashboard-metric:nth-child(n + 4) {
+    grid-column: span 3;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .dashboard-metric:nth-child(4) {
+    border-left: 0;
+  }
 }
 
 @container (max-width: 640px) {
@@ -479,12 +596,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dashboard-metric:nth-child(3) {
-    border-left: 0;
+  .dashboard-metric:first-child {
+    grid-column: 1 / -1;
   }
 
-  .dashboard-metric:nth-child(n + 3) {
+  .dashboard-metric:nth-child(n + 2) {
+    grid-column: span 1;
     border-top: 1px solid var(--border-subtle);
+  }
+
+  .dashboard-metric:nth-child(even) {
+    border-left: 0;
   }
 }
 

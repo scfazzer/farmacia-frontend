@@ -42,6 +42,17 @@
         <small>{{ summary.ventasHoy }} {{ summary.ventasHoy === 1 ? 'venta registrada' : 'ventas registradas' }}</small>
       </a>
       <a class="dashboard-metric" routerLink="/ventas">
+        <span>Ventas de la semana</span>
+        @switch (salesState()) {
+          @case ('ready') {
+            <strong>S/ {{ ventasSemana().total | number:'1.2-2' }}</strong>
+            <small>{{ ventasSemana().count }} {{ ventasSemana().count === 1 ? 'venta completada' : 'ventas completadas' }} desde el lunes</small>
+          }
+          @case ('loading') { <small role="status">Cargando…</small> }
+          @case ('error') { <small>No disponible</small> }
+        }
+      </a>
+      <a class="dashboard-metric" routerLink="/ventas">
         <span>Ventas del mes</span>
         <strong>S/ {{ summary.totalVentasMes | number:'1.2-2' }}</strong>
         <small>{{ summary.ventasMes }} {{ summary.ventasMes === 1 ? 'venta registrada' : 'ventas registradas' }}</small>
@@ -84,70 +95,73 @@
           }
         </button>
       </div>
-      @if (alertTab() === 'stock') {
-        @switch (stockState()) {
-          @case ('loading') { <p class="dashboard-message" role="status">Cargando existencias…</p> }
-          @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el stock bajo.</p> }
-          @default {
-            <ul class="dashboard-list">
-              @for (m of alertasVisibles(); track m.id) {
-                <li>
-                  <div class="medicamento-identidad">
-                    <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
-                    <div>
-                      <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
-                      <span class="dashboard-meta">{{ m.categoriaNombre }}</span>
+      <div class="dashboard-alert-body" #alertList [style.--alert-min-height.px]="alturaMinimaAlertas()"
+        [style.--alert-row-height.px]="alertRowHeight" [style.--alert-footer-height.px]="alertFooterHeight">
+        @if (alertTab() === 'stock') {
+          @switch (stockState()) {
+            @case ('loading') { <p class="dashboard-message" role="status">Cargando existencias…</p> }
+            @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el stock bajo.</p> }
+            @default {
+              <ul class="dashboard-list">
+                @for (m of alertasVisibles(); track m.id) {
+                  <li>
+                    <div class="medicamento-identidad">
+                      <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
+                      <div>
+                        <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }" [title]="m.nombre">{{ m.nombre }}</a>
+                        <span class="dashboard-meta" [title]="m.categoriaNombre">{{ m.categoriaNombre }}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="dashboard-row-value">
-                    <strong class="dashboard-low">{{ m.stock }} {{ m.stock === 1 ? 'unidad' : 'unidades' }}</strong>
-                    <span class="dashboard-meta">Mínimo {{ m.stockMinimo }}</span>
-                  </div>
-                </li>
-              } @empty {
-                <li class="dashboard-empty">No hay medicamentos con stock bajo.</li>
-              }
-            </ul>
+                    <div class="dashboard-row-value">
+                      <strong class="dashboard-low">{{ m.stock }} {{ m.stock === 1 ? 'unidad' : 'unidades' }}</strong>
+                      <span class="dashboard-meta">Mínimo {{ m.stockMinimo }}</span>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="dashboard-empty">No hay medicamentos con stock bajo.</li>
+                }
+              </ul>
+            }
+          }
+        } @else {
+          @switch (expiryState()) {
+            @case ('loading') { <p class="dashboard-message" role="status">Cargando vencimientos…</p> }
+            @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar los vencimientos.</p> }
+            @default {
+              <ul class="dashboard-list">
+                @for (m of alertasVisibles(); track m.id) {
+                  <li>
+                    <div class="medicamento-identidad">
+                      <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
+                      <div>
+                        <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }" [title]="m.nombre">{{ m.nombre }}</a>
+                        <span class="dashboard-meta" [title]="m.categoriaNombre">{{ m.categoriaNombre }} · Stock {{ m.stock }}</span>
+                      </div>
+                    </div>
+                    <div class="dashboard-row-value">
+                      <strong>{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</strong>
+                      <span [class]="'badge ' + urgenciaBadge(diasParaVencer(m.fechaVencimiento))">
+                        {{ diasParaVencer(m.fechaVencimiento) < 0 ? 'Vencido' : diasParaVencer(m.fechaVencimiento) === 0 ? 'Vence hoy' : diasParaVencer(m.fechaVencimiento) + ' días' }}
+                      </span>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="dashboard-empty">No hay medicamentos que venzan en los próximos 60 días.</li>
+                }
+              </ul>
+            }
           }
         }
-      } @else {
-        @switch (expiryState()) {
-          @case ('loading') { <p class="dashboard-message" role="status">Cargando vencimientos…</p> }
-          @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar los vencimientos.</p> }
-          @default {
-            <ul class="dashboard-list">
-              @for (m of alertasVisibles(); track m.id) {
-                <li>
-                  <div class="medicamento-identidad">
-                    <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
-                    <div>
-                      <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
-                      <span class="dashboard-meta">{{ m.categoriaNombre }} · Stock {{ m.stock }}</span>
-                    </div>
-                  </div>
-                  <div class="dashboard-row-value">
-                    <strong>{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</strong>
-                    <span [class]="'badge ' + urgenciaBadge(diasParaVencer(m.fechaVencimiento))">
-                      {{ diasParaVencer(m.fechaVencimiento) < 0 ? 'Vencido' : diasParaVencer(m.fechaVencimiento) === 0 ? 'Vence hoy' : diasParaVencer(m.fechaVencimiento) + ' días' }}
-                    </span>
-                  </div>
-                </li>
-              } @empty {
-                <li class="dashboard-empty">No hay medicamentos que venzan en los próximos 60 días.</li>
-              }
-            </ul>
-          }
+        @if ((alertTab() === 'stock' ? stockState() : expiryState()) === 'ready' && alertPages() > 1) {
+          <nav class="dashboard-alert-pagination" aria-label="Páginas de alertas">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="alertPage() === 0"
+              (click)="alertPage.set(alertPage() - 1)">Anterior</button>
+            <span class="dashboard-meta" role="status">Página {{ alertPage() + 1 }} de {{ alertPages() }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="alertPage() + 1 >= alertPages()"
+              (click)="alertPage.set(alertPage() + 1)">Siguiente</button>
+          </nav>
         }
-      }
-      @if ((alertTab() === 'stock' ? stockState() : expiryState()) === 'ready' && alertPages() > 1) {
-        <nav class="dashboard-alert-pagination" aria-label="Páginas de alertas">
-          <button type="button" class="btn btn-secondary btn-sm" [disabled]="alertPage() === 0"
-            (click)="alertPage.set(alertPage() - 1)">Anterior</button>
-          <span class="dashboard-meta" role="status">Página {{ alertPage() + 1 }} de {{ alertPages() }}</span>
-          <button type="button" class="btn btn-secondary btn-sm" [disabled]="alertPage() + 1 >= alertPages()"
-            (click)="alertPage.set(alertPage() + 1)">Siguiente</button>
-        </nav>
-      }
+      </div>
     </section>
 
     <section class="card dashboard-panel dashboard-activity" aria-labelledby="dashboard-activity-title">
@@ -186,17 +200,26 @@
                   [grid]="opts.grid" [tooltip]="opts.tooltip" [colors]="opts.colors" />
               }
             </div>
-            <details class="dashboard-chart-data">
-              <summary>Ver detalle del periodo</summary>
-              <dl>
-                @for (point of salesPoints(); track point.fullDate) {
-                  <div>
-                    <dt>{{ salesPeriod() === 'day' ? point.label + ' ' + point.fullDate : point.fullDate }} <span class="dashboard-meta">{{ point.count }} {{ point.count === 1 ? 'venta' : 'ventas' }}</span></dt>
-                    <dd>S/ {{ point.total | number:'1.2-2' }}</dd>
-                  </div>
-                }
-              </dl>
-            </details>
+            <div class="dashboard-chart-data">
+              <button type="button" class="dashboard-chart-toggle" aria-controls="dashboard-period-details"
+                [attr.aria-expanded]="detallePeriodoAbierto()" (click)="alternarDetallePeriodo()">
+                <lucide-icon [img]="ChevronRight" [size]="15" aria-hidden="true" />
+                {{ detallePeriodoAbierto() ? 'Ocultar detalle del periodo' : 'Ver detalle del periodo' }}
+              </button>
+              <div id="dashboard-period-details" class="dashboard-chart-disclosure" [class.is-open]="detallePeriodoAbierto()"
+                [attr.inert]="detallePeriodoAbierto() ? null : ''">
+                <div class="dashboard-chart-disclosure-body">
+                  <dl tabindex="0" aria-label="Ventas por periodo">
+                    @for (point of salesPoints(); track point.fullDate) {
+                      <div>
+                        <dt>{{ salesPeriod() === 'day' ? point.label + ' ' + point.fullDate : point.fullDate }} <span class="dashboard-meta">{{ point.count }} {{ point.count === 1 ? 'venta' : 'ventas' }}</span></dt>
+                        <dd>S/ {{ point.total | number:'1.2-2' }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </div>
+              </div>
+            </div>
           } @else {
             <p class="dashboard-message">No hubo ventas completadas en este periodo.</p>
           }

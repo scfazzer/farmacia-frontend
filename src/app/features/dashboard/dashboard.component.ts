@@ -1,11 +1,11 @@
 import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
-import { Component, DestroyRef, OnInit, signal, computed, inject } from "@angular/core";
+import { Component, DestroyRef, ElementRef, NgZone, OnInit, signal, computed, effect, inject, viewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { RouterLink, Router } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { NgApexchartsModule, ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexPlotOptions, ApexFill, ApexGrid, ApexTooltip } from "ng-apexcharts";
-import { ArrowUpRight, LucideAngularModule, RefreshCw, Search, ShoppingCart } from "lucide-angular";
+import { ArrowUpRight, ChevronRight, LucideAngularModule, RefreshCw, Search, ShoppingCart } from "lucide-angular";
 import { toast } from "ngx-sonner";
 import { DashboardService } from "../../core/services/dashboard.service";
 import { VentaService, VentaResponse } from "../../core/services/venta.service";
@@ -26,6 +26,22 @@ const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SHORT_MONTH = new Intl.DateTimeFormat('es-PE', { month: 'short' });
 const LONG_MONTH = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
 const SHORT_DATE = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit' });
+const ALTURA_GRAFICO_VENTAS = 220;
+
+function ajustarLienzoVentas(chart: { el: HTMLElement }): void {
+  const canvas = chart.el.querySelector<HTMLElement>('.apexcharts-canvas');
+  const svg = canvas?.querySelector<SVGSVGElement>('.apexcharts-svg');
+  const width = svg?.getAttribute('width');
+  const height = svg?.getAttribute('height');
+  if (!canvas || !svg || !width || !height) return;
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  chart.el.style.height = '100%';
+  canvas.style.width = svg.style.width = '100%';
+  canvas.style.height = '100cqh';
+  svg.style.height = '100%';
+}
 
 function periodStart(date: Date, period: SalesPeriod, offset = 0): Date {
   const year = date.getFullYear();
@@ -60,7 +76,9 @@ export class DashboardComponent implements OnInit {
   private readonly ventaSvc = inject(VentaService, { optional: true });
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
   readonly ArrowUpRight = ArrowUpRight;
+  readonly ChevronRight = ChevronRight;
   readonly RefreshCw = RefreshCw;
   readonly Search = Search;
   readonly ShoppingCart = ShoppingCart;
@@ -70,6 +88,7 @@ export class DashboardComponent implements OnInit {
     { key: 'month', label: 'Meses', size: 12, description: 'Últimos 12 meses' },
   ];
   readonly salesPeriod = signal<SalesPeriod>('day');
+  readonly detallePeriodoAbierto = signal(false);
   readonly salesPeriodDescription = computed(() =>
     this.salesPeriods.find(period => period.key === this.salesPeriod())!.description
   );
@@ -79,14 +98,31 @@ export class DashboardComponent implements OnInit {
   porVencer      = signal<MedicamentoResponse[]>([]);
   ventas         = signal<VentaResponse[]>([]);
   alertTab       = signal<'vencer' | 'stock'>('stock');
-  private readonly alertPageSize = 5;
+  readonly alertRowHeight = 72;
+  readonly alertFooterHeight = 64;
+  private readonly alertList = viewChild<ElementRef<HTMLElement>>('alertList');
+  private readonly alertListHeight = signal(0);
+  private readonly alertPageSize = computed(() => {
+    if (!this.detallePeriodoAbierto()) return 4;
+    const height = this.alertListHeight();
+    const total = this.alertasActivas().length;
+    const espacioSinPaginacion = Math.floor(height / this.alertRowHeight);
+    return Math.max(4, espacioSinPaginacion >= total
+      ? espacioSinPaginacion
+      : Math.floor((height - this.alertFooterHeight) / this.alertRowHeight));
+  });
   readonly alertPage = signal(0);
   readonly alertasActivas = computed(() => this.alertTab() === 'stock' ? this.stockBajo() : this.porVencer());
-  readonly alertasVisibles = computed(() => {
-    const inicio = this.alertPage() * this.alertPageSize;
-    return this.alertasActivas().slice(inicio, inicio + this.alertPageSize);
+  readonly alturaMinimaAlertas = computed(() => {
+    const estado = this.alertTab() === 'stock' ? this.stockState() : this.expiryState();
+    const total = estado === 'ready' ? this.alertasActivas().length : 0;
+    return Math.max(1, Math.min(total, 4)) * this.alertRowHeight + (total > 4 ? this.alertFooterHeight : 0);
   });
-  readonly alertPages = computed(() => Math.ceil(this.alertasActivas().length / this.alertPageSize));
+  readonly alertasVisibles = computed(() => {
+    const inicio = this.alertPage() * this.alertPageSize();
+    return this.alertasActivas().slice(inicio, inicio + this.alertPageSize());
+  });
+  readonly alertPages = computed(() => Math.ceil(this.alertasActivas().length / this.alertPageSize()));
   loading        = signal(true);
   readonly salesState = signal<LoadState>('loading');
   readonly stockState = signal<LoadState>('loading');
@@ -98,9 +134,32 @@ export class DashboardComponent implements OnInit {
   today          = new Date();
   busquedaHeader = "";
 
-  constructor(private dashSvc: DashboardService, readonly auth: AuthService) {}
+  constructor(private dashSvc: DashboardService, readonly auth: AuthService) {
+    effect(onCleanup => {
+      const list = this.alertList()?.nativeElement;
+      if (!list || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => this.zone.run(() => {
+        const height = entry.contentRect.height;
+        const prevSize = this.alertPageSize();
+        this.alertListHeight.set(height);
+        if (this.alertPageSize() !== prevSize) {
+          this.alertPage.update(page => Math.min(
+            Math.floor(page * prevSize / this.alertPageSize()),
+            Math.max(0, this.alertPages() - 1),
+          ));
+        }
+      }));
+      observer.observe(list);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 
   ngOnInit(): void { this.cargar(); }
+
+  alternarDetallePeriodo(): void {
+    this.detallePeriodoAbierto.update(abierto => !abierto);
+    if (!this.detallePeriodoAbierto()) this.alertPage.set(0);
+  }
 
   seleccionarAlerta(tipo: 'vencer' | 'stock'): void {
     if (tipo === this.alertTab()) return;
@@ -183,6 +242,22 @@ export class DashboardComponent implements OnInit {
     };
   });
 
+  readonly ventasSemana = computed(() => {
+    const hoy = new Date();
+    const inicio = periodStart(hoy, 'week').getTime();
+    const fin = periodStart(hoy, 'day', 1).getTime();
+    let total = 0;
+    let count = 0;
+    for (const venta of this.ventas()) {
+      const fecha = new Date(venta.fechaVenta).getTime();
+      if (venta.estado === 'COMPLETADA' && fecha >= inicio && fecha < fin) {
+        total += venta.totalVenta;
+        count++;
+      }
+    }
+    return { total, count };
+  });
+
   readonly salesPoints = computed<SalesPoint[]>(() => {
     const period = this.salesPeriods.find(option => option.key === this.salesPeriod())!;
     const today = new Date();
@@ -228,10 +303,18 @@ export class DashboardComponent implements OnInit {
       series: [{ name: 'Ingresos', data: pts.map(p => p.total) }],
       chart: {
         type: 'bar',
-        height: 220,
+        height: ALTURA_GRAFICO_VENTAS,
+        parentHeightOffset: 0,
+        redrawOnParentResize: true,
         toolbar: { show: false },
         fontFamily: 'Inter, sans-serif',
-        animations: { enabled: false }
+        events: { mounted: ajustarLienzoVentas, updated: ajustarLienzoVentas },
+        animations: {
+          enabled: typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+          speed: 300,
+          animateGradually: { enabled: false },
+          dynamicAnimation: { enabled: true, speed: 300 },
+        }
       },
       colors: ['#059669'],
       plotOptions: {
