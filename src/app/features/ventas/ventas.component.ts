@@ -1,7 +1,9 @@
-import { Component, OnInit, signal, HostListener, inject } from '@angular/core';
+import { Component, computed, DestroyRef, OnInit, signal, HostListener, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
+import { Ban, LucideAngularModule, Plus, ReceiptText, Search, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { VentaService, VentaResponse, VentaRequest } from '../../core/services/venta.service';
 import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
@@ -15,23 +17,33 @@ export type VentaSortKey = 'id' | 'fechaVenta' | 'totalVenta';
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatePipe, DecimalPipe, NavIconComponent, MedicamentoComboboxComponent, A11yModule],
+  imports: [CommonModule, ReactiveFormsModule, DatePipe, DecimalPipe, NavIconComponent, MedicamentoComboboxComponent, A11yModule, LucideAngularModule],
   templateUrl: './ventas.component.html',
   styleUrls: ['./ventas.component.css', './ventas-pos.css', './ventas-boleta.css']
 })
 export class VentasComponent implements OnInit {
   private readonly cache = inject(CatalogoCacheService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly Ban = Ban;
+  readonly Plus = Plus;
+  readonly ReceiptText = ReceiptText;
+  readonly Search = Search;
+  readonly X = X;
   items    = signal<VentaResponse[]>([]);
   filtered = signal<VentaResponse[]>([]);
   medicamentos = signal<MedicamentoResponse[]>([]);
   clientes = signal<ClienteResponse[]>([]);
   loading  = signal(true); saving = signal(false);
+  loadError = signal(false);
+  catalogLoading = signal(true);
+  catalogError = signal(false);
   showModal = signal(false); showDetalle = signal(false);
   showConfirmAnular = signal(false); anulandoId = signal<number | null>(null);
   anulando = signal(false);
   ventaDetalle = signal<VentaResponse|null>(null);
-  error = signal(''); success = signal('');
+  error = signal('');
   searchQ = signal(''); filterEstado = signal('');
+  readonly hasFilters = computed(() => !!(this.searchQ().trim() || this.filterEstado()));
   sortKey = signal<VentaSortKey>('id');
   sortDir = signal<'asc' | 'desc'>('desc');
   montoRecibido = signal<number | null>(null);
@@ -50,25 +62,47 @@ export class VentasComponent implements OnInit {
       detalles: this.fb.array([])
     });
     this.cargar();
-    this.medSvc.listar(0, 100).subscribe(r =>
-      this.medicamentos.set(r.contenido.filter(m => m.activo && m.stock > 0 && !this.esVencido(m.fechaVencimiento)))
-    );
+    this.cargarCatalogo();
     this.cache.getClientes().subscribe(r => this.clientes.set(r.filter(c => c.activo)));
   }
 
   get detallesArray(): FormArray { return this.form.get('detalles') as FormArray; }
 
+  cargarCatalogo(): void {
+    this.catalogLoading.set(true);
+    this.catalogError.set(false);
+    this.medSvc.listar(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.medicamentos.set(result.contenido.filter(m => m.activo && m.stock > 0 && !this.esVencido(m.fechaVencimiento)));
+        this.catalogLoading.set(false);
+      },
+      error: () => {
+        this.catalogError.set(true);
+        this.catalogLoading.set(false);
+      }
+    });
+  }
+
   cargar(): void {
     this.loading.set(true);
-    this.svc.listar().subscribe({
+    this.loadError.set(false);
+    this.svc.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => { this.items.set(r); this.filter(); this.loading.set(false); },
-      error: () => { this.error.set('Error al cargar.'); this.loading.set(false); }
+      error: () => { this.loadError.set(true); this.loading.set(false); }
     });
   }
 
   filter(): void {
     let r = this.items();
-    if (this.searchQ()) r = r.filter(v => (v.clienteNombre||'').toLowerCase().includes(this.searchQ().toLowerCase()) || v.id.toString().includes(this.searchQ()));
+    const query = this.searchQ().trim().toLocaleLowerCase('es-PE');
+    if (query) {
+      const ticketQuery = query.replace(/^#\s*/, '');
+      r = r.filter(v =>
+        (v.clienteNombre ?? '').toLocaleLowerCase('es-PE').includes(query) ||
+        (v.clienteDni ?? '').includes(query) ||
+        (!!ticketQuery && v.id.toString().padStart(4, '0').includes(ticketQuery))
+      );
+    }
     if (this.filterEstado()) r = r.filter(v => v.estado === this.filterEstado());
 
     const key = this.sortKey();
@@ -91,12 +125,20 @@ export class VentasComponent implements OnInit {
     this.filter();
   }
 
+  changeSort(value: string): void {
+    const [key, direction] = value.split(':');
+    if (key !== 'id' && key !== 'fechaVenta' && key !== 'totalVenta') return;
+    this.sortKey.set(key);
+    this.sortDir.set(direction === 'asc' ? 'asc' : 'desc');
+    this.filter();
+  }
+
   imprimirTicket(): void {
     window.print();
   }
 
   onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(); }
-  onFilterEstado(e: Event): void { this.filterEstado.set((e.target as HTMLSelectElement).value); this.filter(); }
+  onFilterEstado(e: Event): void { this.setEstadoFiltro((e.target as HTMLSelectElement).value); }
   setEstadoFiltro(estado: string): void { this.filterEstado.set(estado); this.filter(); }
   limpiarFiltros(): void { this.searchQ.set(''); this.filterEstado.set(''); this.filter(); }
 
@@ -109,7 +151,7 @@ export class VentasComponent implements OnInit {
     this.error.set('');
     this.showModal.set(true);
   }
-  closeModal(): void { this.showModal.set(false); }
+  closeModal(): void { if (!this.saving()) this.showModal.set(false); }
 
   catalogoFiltrado(): MedicamentoResponse[] {
     const q = this.posSearch().trim().toLowerCase();
@@ -188,12 +230,12 @@ export class VentasComponent implements OnInit {
   onKeydown(e: KeyboardEvent): void {
     if (e.key === 'F2') {
       e.preventDefault();
-      if (!this.showModal() && !this.showDetalle()) {
+      if (!this.showModal() && !this.showDetalle() && !this.showConfirmAnular()) {
         this.openCreate();
       } else if (this.showModal() && this.form.valid && !this.saving()) {
         this.save();
       }
-    } else if (e.altKey && e.key.toLowerCase() === 'n' && this.showModal()) {
+    } else if (e.altKey && e.key.toLowerCase() === 'n' && this.showModal() && !this.saving()) {
       e.preventDefault();
       this.agregarDetalle();
     }
@@ -262,6 +304,7 @@ export class VentasComponent implements OnInit {
       return;
     }
     this.saving.set(true);
+    this.error.set('');
     const req: VentaRequest = {
       clienteId: this.form.value.clienteId || undefined,
       observacion: this.form.value.observacion,
@@ -297,6 +340,7 @@ export class VentasComponent implements OnInit {
   }
 
   cancelAnular(): void {
+    if (this.anulando()) return;
     this.showConfirmAnular.set(false);
     this.anulandoId.set(null);
   }

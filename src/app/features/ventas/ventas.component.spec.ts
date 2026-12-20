@@ -100,6 +100,13 @@ describe('VentasComponent', () => {
     expect(component.filtered()).toEqual([VENTA, olderSale]);
   });
 
+  it('finds the visible ticket number and client DNI', () => {
+    for (const query of ['#0010', '12345678']) {
+      component.onSearch({ target: { value: query } } as unknown as Event);
+      expect(component.filtered()).toEqual([VENTA]);
+    }
+  });
+
   it('should compute change and require observation for controlled medication', () => {
     const rxMed = { ...MED, id: 2, nombre: 'Amoxicilina', requiereReceta: true };
     component.medicamentos.set([MED, rxMed]);

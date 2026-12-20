@@ -1,206 +1,187 @@
-<div class="page fade-in">
-  <header class="page-header ventas-header">
+<div class="page sales-page">
+  <header class="page-header">
     <div>
-      <p class="ventas-eyebrow">Punto de venta</p>
-      <h1 class="page-title"><app-nav-icon name="cart" class="page-title-icon" />Ventas</h1>
-      <p class="page-subtitle">Registro en mostrador, seguimiento de tickets y emisión de boletas electrónicas</p>
+      <h1 class="page-title"><app-nav-icon name="cart" class="page-title-icon" aria-hidden="true" />Ventas</h1>
+      <p class="page-subtitle">Registra ventas en mostrador y consulta sus comprobantes.</p>
     </div>
-    <div class="row-gap-10">
-      <span class="shortcut-hint" title="Presiona F2 para abrir o registrar venta">Atajo: <kbd>F2</kbd></span>
-      <button type="button" class="btn btn-primary" (click)="openCreate()">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-        Nueva Venta
-      </button>
-    </div>
+    <button type="button" class="btn btn-primary sales-new" (click)="openCreate()" title="Nueva venta (F2)" aria-keyshortcuts="F2">
+      <lucide-icon [img]="Plus" [size]="18" aria-hidden="true" />
+      Nueva venta
+      <kbd aria-hidden="true">F2</kbd>
+    </button>
   </header>
 
-  <!-- KPIs: 1 tarjeta focal botánica + 2 métricas de apoyo -->
-  <section class="ventas-kpi-grid fade-in-2" aria-label="Resumen de ventas">
-    <div class="ventas-kpi-card is-hero">
-      <div class="ventas-kpi-mesh" aria-hidden="true"></div>
-      <div class="ventas-kpi-top">
-        <span class="ventas-hero-tag">
-          <span class="ventas-hero-dot" aria-hidden="true"></span>
-          Total recaudado hoy
-        </span>
+  @if (!loading() && !loadError()) {
+    <dl class="card sales-summary" aria-label="Resumen de ventas de hoy">
+      <div class="sales-summary-main">
+        <dt>Total de ventas completadas hoy</dt>
+        <dd>S/ {{ totalHoy() | number:'1.2-2' }}</dd>
       </div>
-      <div class="ventas-hero-value">S/. {{ totalHoy() | number:'1.2-2' }}</div>
-      <div class="ventas-hero-foot">
-        Ticket promedio hoy: <strong>S/. {{ ticketPromedioHoy() | number:'1.2-2' }}</strong>
+      <div>
+        <dt>Ventas completadas hoy</dt>
+        <dd>{{ ventasHoy() }}</dd>
       </div>
-    </div>
+      <div>
+        <dt>Venta promedio hoy</dt>
+        <dd>S/ {{ ticketPromedioHoy() | number:'1.2-2' }}</dd>
+      </div>
+    </dl>
+  }
 
-    <div class="card ventas-kpi-card">
-      <div class="ventas-kpi-top">
-        <span class="ventas-kpi-label">Ventas hoy</span>
-        <span class="ventas-kpi-icon"><app-nav-icon name="cart" /></span>
-      </div>
-      <div class="ventas-kpi-value">{{ ventasHoy() }}</div>
-      <div class="ventas-kpi-foot">Transacción{{ ventasHoy() !== 1 ? 'es' : '' }} completada{{ ventasHoy() !== 1 ? 's' : '' }}</div>
-    </div>
-
-    <div class="card ventas-kpi-card">
-      <div class="ventas-kpi-top">
-        <span class="ventas-kpi-label">Historial registrado</span>
-        <span class="ventas-kpi-icon"><app-nav-icon name="box" /></span>
-      </div>
-      <div class="ventas-kpi-value">{{ items().length }}</div>
-      <div class="ventas-kpi-foot">
-        <span class="ventas-foot-ok">{{ ventasCompletadas() }} completadas</span>
-        @if (ventasAnuladas() > 0) {
-          <span> · <span class="ventas-foot-danger">{{ ventasAnuladas() }} anulada{{ ventasAnuladas() !== 1 ? 's' : '' }}</span></span>
+  <section class="card sales-history" aria-labelledby="sales-history-title">
+    <header class="sales-history-header">
+      <div class="sales-history-heading">
+        <div>
+          <h2 id="sales-history-title">Historial de ventas</h2>
+          @if (!loading() && !loadError()) {
+            <p class="sales-meta" role="status">{{ filtered().length }} {{ filtered().length === 1 ? 'venta' : 'ventas' }}{{ hasFilters() ? ' de ' + items().length : '' }}</p>
+          }
+        </div>
+        @if (!loading() && !loadError() && filtered().length && filterEstado() !== 'ANULADA') {
+          <p class="sales-history-total"><span class="sales-meta">Total completado en resultados</span><strong>S/ {{ totalFiltrado() | number:'1.2-2' }}</strong></p>
         }
       </div>
-    </div>
-  </section>
-
-  @if (success()) { <div class="alert alert-success fade-in mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
-
-  <div class="card fade-in-3">
-    <div class="toolbar ventas-toolbar">
-      <div class="toolbar-left">
-        <div class="search-bar">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-          <input id="ventas-search" class="search-input" type="text" [value]="searchQ()" placeholder="Buscar por cliente o N°..." aria-label="Buscar por cliente o número de venta" (input)="onSearch($event)">
+      <div class="sales-controls">
+        <div class="sales-search">
+          <label for="ventas-search">Buscar venta</label>
+          <div class="sales-search-control">
+            <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+            <input id="ventas-search" #historySearch class="form-control" type="text" autocomplete="off"
+              [value]="searchQ()" placeholder="N.º de venta, cliente o DNI" (input)="onSearch($event)">
+          </div>
         </div>
-        <div class="status-segmented" role="tablist" aria-label="Filtrar ventas por estado">
-          <button type="button" class="status-seg-btn" role="tab" [attr.aria-selected]="filterEstado() === ''" [class.is-active]="filterEstado() === ''" (click)="setEstadoFiltro('')">
-            Todas
-          </button>
-          <button type="button" class="status-seg-btn" role="tab" [attr.aria-selected]="filterEstado() === 'COMPLETADA'" [class.is-active]="filterEstado() === 'COMPLETADA'" (click)="setEstadoFiltro('COMPLETADA')">
-            Completadas
-          </button>
-          <button type="button" class="status-seg-btn" role="tab" [attr.aria-selected]="filterEstado() === 'ANULADA'" [class.is-active]="filterEstado() === 'ANULADA'" (click)="setEstadoFiltro('ANULADA')">
-            Anuladas
-          </button>
+        <div>
+          <label for="ventas-estado">Estado</label>
+          <select id="ventas-estado" class="form-control" [value]="filterEstado()" (change)="onFilterEstado($event)">
+            <option value="">Todas</option>
+            <option value="COMPLETADA">Completadas</option>
+            <option value="ANULADA">Anuladas</option>
+          </select>
         </div>
+        <div>
+          <label for="ventas-orden">Ordenar por</label>
+          <select id="ventas-orden" #order class="form-control" [value]="sortKey() + ':' + sortDir()" (change)="changeSort(order.value)">
+            <option value="id:desc">N.º mayor</option>
+            <option value="id:asc">N.º menor</option>
+            <option value="fechaVenta:desc">Fecha reciente</option>
+            <option value="fechaVenta:asc">Fecha antigua</option>
+            <option value="totalVenta:desc">Mayor importe</option>
+            <option value="totalVenta:asc">Menor importe</option>
+          </select>
+        </div>
+        @if (hasFilters()) {
+          <button type="button" class="btn btn-ghost sales-clear" (click)="limpiarFiltros(); historySearch.focus()">
+            <lucide-icon [img]="X" [size]="16" aria-hidden="true" /> Limpiar filtros
+          </button>
+        }
       </div>
-      <div class="toolbar-right">
-        <span class="ventas-result-meta">
-          {{ filtered().length }} ticket{{ filtered().length !== 1 ? 's' : '' }} · <strong>S/. {{ totalFiltrado() | number:'1.2-2' }}</strong>
-        </span>
-      </div>
-    </div>
+    </header>
 
     @if (loading()) {
-      <div class="skeleton-table">
-        @for (row of [1,2,3,4,5]; track row) {
-          <div class="skeleton-row">
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line"></div>
-          </div>
-        }
+      <div class="sales-feedback" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando historial…</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="sales-feedback">
+        <p class="empty-title" role="alert">No se pudo cargar el historial</p>
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
       </div>
     } @else if (filtered().length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon"><app-nav-icon name="cart" /></div>
-        <p class="empty-title">Sin ventas que mostrar</p>
-        <p class="empty-desc">
-          @if (searchQ() || filterEstado()) {
-            No hay registros que coincidan con el filtro actual.
-          } @else {
-            Registra la primera venta para comenzar el seguimiento de caja.
-          }
-        </p>
-        <div class="empty-actions">
-          @if (searchQ() || filterEstado()) {
-            <button type="button" class="btn btn-secondary btn-sm" (click)="limpiarFiltros()">Limpiar filtros</button>
-          } @else {
-            <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()">Nueva Venta</button>
-          }
-        </div>
+      <div class="sales-feedback">
+        <div class="empty-icon"><app-nav-icon name="cart" aria-hidden="true" /></div>
+        @if (hasFilters()) {
+          <p class="empty-title">No encontramos ventas</p>
+          <p>Prueba con otro número, cliente o DNI.</p>
+        } @else {
+          <p class="empty-title">Aún no hay ventas registradas</p>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">Registrar venta</button>
+        }
       </div>
     } @else {
-      <div class="table-wrapper">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'id'" (click)="toggleSort('id')">
-                  N° Venta
-                  <span class="th-sort-arrow">{{ sortKey() === 'id' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>
-                <button type="button" class="th-sort" [class.is-active]="sortKey() === 'fechaVenta'" (click)="toggleSort('fechaVenta')">
-                  Fecha
-                  <span class="th-sort-arrow">{{ sortKey() === 'fechaVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>Cliente</th>
-              <th>Productos</th>
-              <th class="text-right">
-                <button type="button" class="th-sort th-sort-right" [class.is-active]="sortKey() === 'totalVenta'" (click)="toggleSort('totalVenta')">
-                  Total
-                  <span class="th-sort-arrow">{{ sortKey() === 'totalVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
-                </button>
-              </th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (v of filtered(); track v.id) {
-              <tr [class.row-anulada]="v.estado === 'ANULADA'">
-                <td><span class="ticket-chip">#{{ v.id.toString().padStart(4,'0') }}</span></td>
-                <td class="text-sm ventas-date-cell">{{ v.fechaVenta | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td>
-                  @if (v.clienteNombre) {
-                    <div class="text-bold">{{ v.clienteNombre }}</div>
-                    <div class="text-xxs">DNI: {{ v.clienteDni }}</div>
-                  } @else {
-                    <span class="badge badge-gray">Cliente ocasional</span>
-                  }
-                </td>
-                <td><span class="badge badge-info">{{ v.detalles ? v.detalles.length : 0 }} ítem{{ (v.detalles ? v.detalles.length : 0) !== 1 ? 's' : '' }}</span></td>
-                <td class="venta-total-cell text-right">
-                  S/. {{ v.totalVenta | number:'1.2-2' }}
-                </td>
-                <td>
-                  <span class="badge" [class.badge-success]="v.estado==='COMPLETADA'" [class.badge-danger]="v.estado==='ANULADA'">
-                    {{ v.estado === 'COMPLETADA' ? 'Completada' : 'Anulada' }}
-                  </span>
-                </td>
-                <td>
-                  <div class="row-gap-6">
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Ver boleta" aria-label="Ver boleta" (click)="verDetalle(v)">
-                      <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
-                    </button>
-                    @if (v.estado === 'COMPLETADA') {
-                      <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Anular venta" aria-label="Anular venta" (click)="anular(v.id)">
-                        <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                      </button>
-                    }
+      <table class="table sales-table" role="table" aria-labelledby="sales-history-title">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Venta</th>
+            <th scope="col" role="columnheader">Cliente</th>
+            <th scope="col" role="columnheader">Productos</th>
+            <th scope="col" role="columnheader">Importe</th>
+            <th scope="col" role="columnheader">Estado</th>
+            <th scope="col" role="columnheader">Acciones</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (v of filtered(); track v.id) {
+            <tr role="row">
+              <td role="cell" class="sale-ticket">
+                <div class="sale-identity">
+                  <span class="sale-receipt" aria-hidden="true"><lucide-icon [img]="ReceiptText" [size]="18" /></span>
+                  <div>
+                    <strong>#{{ v.id.toString().padStart(4, '0') }}</strong>
+                    <span class="sales-meta">{{ v.fechaVenta | date:'dd/MM/yyyy · HH:mm' }}</span>
                   </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </td>
+              <td role="cell" class="sale-customer">
+                <span class="sales-mobile-label" aria-hidden="true">Cliente</span>
+                <span>{{ v.clienteNombre || 'Cliente ocasional' }}</span>
+                @if (v.clienteDni) { <span class="sales-meta">DNI {{ v.clienteDni }}</span> }
+              </td>
+              <td role="cell" class="sale-items">
+                @if (v.detalles; as detalles) {
+                  {{ detalles.length }} {{ detalles.length === 1 ? 'ítem' : 'ítems' }}
+                } @else {
+                  0 ítems
+                }
+              </td>
+              <td role="cell" class="sale-amount">
+                <span class="sales-mobile-label" aria-hidden="true">Importe</span>
+                <strong>S/ {{ v.totalVenta | number:'1.2-2' }}</strong>
+              </td>
+              <td role="cell" class="sale-status">
+                <span class="badge" [class.badge-success]="v.estado === 'COMPLETADA'" [class.badge-danger]="v.estado === 'ANULADA'">
+                  {{ v.estado === 'COMPLETADA' ? 'Completada' : v.estado === 'ANULADA' ? 'Anulada' : v.estado }}
+                </span>
+              </td>
+              <td role="cell" class="sale-actions">
+                <div>
+                  <button type="button" class="btn btn-ghost sales-boleta" (click)="verDetalle(v)"
+                    [attr.aria-label]="'Ver boleta de la venta ' + v.id">
+                    Boleta
+                  </button>
+                  @if (v.estado === 'COMPLETADA') {
+                    <button type="button" class="btn btn-ghost btn-icon sales-cancel" (click)="anular(v.id)"
+                      title="Anular venta" [attr.aria-label]="'Anular venta ' + v.id">
+                      <lucide-icon [img]="Ban" [size]="17" aria-hidden="true" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     }
-  </div>
+  </section>
 </div>
+
 
 <!-- Modal Nueva Venta (POS 2 columnas) -->
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
-    <div class="modal modal-pos" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+  <div class="modal-overlay sales-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <div class="modal modal-pos" role="dialog" aria-modal="true" aria-labelledby="pos-title"
+      cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <div class="row-gap-10">
-          <h2 class="modal-title-icon"><app-nav-icon name="cart" />Punto de Venta · Nueva Boleta</h2>
-          <span class="shortcut-hint"><kbd>F2</kbd> Cobrar · <kbd>Alt+N</kbd> Fila</span>
+        <div>
+          <h2 id="pos-title">Nueva venta</h2>
+          <p class="pos-shortcuts"><kbd>F2</kbd> Registrar <span aria-hidden="true">·</span> <kbd>Alt+N</kbd> Agregar línea</p>
         </div>
-        <button class="btn btn-ghost btn-icon" (click)="closeModal()" aria-label="Cerrar">
+        <button type="button" class="btn btn-ghost btn-icon" (click)="closeModal()" aria-label="Cerrar venta" [disabled]="saving()">
           <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
         </button>
       </div>
 
       <div class="modal-body pos-modal-body">
-        @if (error()) { <div class="alert alert-danger mb-14">{{ error() }}</div> }
         @if (requiereRecetaEnVenta()) {
           <div class="alert alert-warning mb-14">
             <svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
@@ -208,16 +189,17 @@
           </div>
         }
 
-        <form [formGroup]="form" class="pos-layout">
+        <div [formGroup]="form" class="pos-layout" [attr.inert]="saving() ? '' : null">
           <!-- Columna izquierda: Catálogo rápido + Carrito -->
           <div class="pos-left">
             <!-- Buscador y catálogo rápido -->
             <div class="pos-catalog-box">
               <div class="pos-catalog-head">
-                <label class="pos-section-title" for="pos-catalog-search">Catálogo rápido</label>
+                <label class="pos-section-title" for="pos-catalog-search">Agregar medicamentos</label>
                 <div class="search-bar pos-search-bar">
                   <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-                  <input id="pos-catalog-search" type="text" class="search-input pos-search-input" placeholder="Buscar por nombre o principio activo..." [value]="posSearch()" (input)="onPosSearch($event)">
+                  <input id="pos-catalog-search" type="text" class="search-input pos-search-input" autocomplete="off" cdkFocusInitial
+                    placeholder="Nombre o principio activo" [value]="posSearch()" (input)="onPosSearch($event)">
                 </div>
               </div>
               <div class="pos-quick-grid">
@@ -235,6 +217,17 @@
                       <span class="pos-med-stock" [class.is-low]="m.stock <= m.stockMinimo">Stock: {{ m.stock }}</span>
                     </div>
                   </button>
+                } @empty {
+                  @if (catalogLoading()) {
+                    <p class="pos-catalog-feedback" role="status">Cargando medicamentos…</p>
+                  } @else if (catalogError()) {
+                    <div class="pos-catalog-feedback">
+                      <p role="alert">No se pudo cargar el catálogo.</p>
+                      <button type="button" class="btn btn-secondary" (click)="cargarCatalogo()">Reintentar</button>
+                    </div>
+                  } @else {
+                    <p class="pos-catalog-feedback">{{ posSearch().trim() ? 'No encontramos coincidencias.' : 'No hay medicamentos disponibles en el catálogo.' }}</p>
+                  }
                 }
               </div>
             </div>
@@ -242,12 +235,12 @@
             <!-- Carrito de productos -->
             <div class="pos-cart-box">
               <div class="row-between mb-10">
-                <span class="pos-section-title">Detalle de venta ({{ detallesArray.length }})</span>
-                <button type="button" class="btn btn-secondary btn-sm" (click)="agregarDetalle()" title="Alt + N">+ Agregar línea</button>
+                <h3 class="pos-section-title">Carrito</h3>
+                <button type="button" class="btn btn-secondary" (click)="agregarDetalle()" aria-keyshortcuts="Alt+N">Agregar línea</button>
               </div>
 
               @for (ctrl of detallesArray.controls; track ctrl; let i = $index) {
-                <div [formGroup]="$any(ctrl)" class="detalle-row pos-cart-row">
+                <div [formGroup]="$any(ctrl)" class="pos-cart-row">
                   <div class="form-group mb-0">
                     <span class="form-label">Medicamento *</span>
                     <app-medicamento-combobox
@@ -256,18 +249,19 @@
                     />
                   </div>
                   <div class="form-group mb-0">
-                    <label class="form-label" [for]="'venta-cantidad-' + i">Cant.</label>
+                    <label class="form-label" [for]="'venta-cantidad-' + i">Cantidad</label>
                     <div class="pos-qty-stepper">
-                      <button type="button" class="pos-qty-btn" (click)="cambiarCantidad(i, -1)" aria-label="Disminuir">−</button>
+                      <button type="button" class="pos-qty-btn" (click)="cambiarCantidad(i, -1)" [attr.aria-label]="'Disminuir cantidad de la línea ' + (i + 1)">−</button>
                       <input [id]="'venta-cantidad-' + i" class="form-control pos-qty-input" type="number" min="1" formControlName="cantidad">
-                      <button type="button" class="pos-qty-btn" (click)="cambiarCantidad(i, 1)" aria-label="Aumentar">+</button>
+                      <button type="button" class="pos-qty-btn" (click)="cambiarCantidad(i, 1)" [attr.aria-label]="'Aumentar cantidad de la línea ' + (i + 1)">+</button>
                     </div>
                   </div>
                   <div class="pos-line-subtotal">
                     <span class="form-label">Subtotal</span>
                     <strong>S/. {{ subtotalDetalle(i) | number:'1.2-2' }}</strong>
                   </div>
-                  <button type="button" class="btn btn-ghost btn-icon text-danger mb-0 detalle-remove" (click)="quitarDetalle(i)" title="Quitar">
+                  <button type="button" class="btn btn-ghost btn-icon text-danger pos-remove" (click)="quitarDetalle(i)"
+                    [disabled]="detallesArray.length === 1" [attr.aria-label]="'Quitar línea ' + (i + 1)">
                     <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                   </button>
                 </div>
@@ -278,13 +272,13 @@
           <!-- Columna derecha: Cliente, Tributos y Cobro -->
           <div class="pos-right">
             <div class="pos-summary-card">
-              <div class="pos-section-title mb-12">Datos de boleta</div>
+              <h3 class="pos-section-title mb-12">Boleta y cobro</h3>
               <div class="form-group mb-14">
                 <label class="form-label" for="venta-cliente">Cliente (opcional)</label>
-                <select id="venta-cliente" class="form-control filter-select" formControlName="clienteId" style="padding:10px 14px">
-                  <option [value]="null">Cliente ocasional (sin registro)</option>
+                <select id="venta-cliente" class="form-control" formControlName="clienteId">
+                  <option [ngValue]="null">Cliente ocasional</option>
                   @for (c of clientes(); track c.id) {
-                    <option [value]="c.id">{{ c.nombre }} — {{ c.dni }}</option>
+                    <option [ngValue]="c.id">{{ c.nombre }} · DNI {{ c.dni }}</option>
                   }
                 </select>
               </div>
@@ -299,7 +293,7 @@
               </div>
 
               <!-- Desglose IGV -->
-              <div class="pos-tax-breakdown">
+              <div class="pos-tax-breakdown" aria-label="Desglose del importe">
                 <div class="pos-tax-row">
                   <span>Op. Gravada</span>
                   <span>S/. {{ opGravada(totalCalculado()) | number:'1.2-2' }}</span>
@@ -307,10 +301,6 @@
                 <div class="pos-tax-row">
                   <span>I.G.V. (18%)</span>
                   <span>S/. {{ igv(totalCalculado()) | number:'1.2-2' }}</span>
-                </div>
-                <div class="pos-tax-row is-total">
-                  <span>TOTAL A COBRAR</span>
-                  <strong>S/. {{ totalCalculado() | number:'1.2-2' }}</strong>
                 </div>
               </div>
 
@@ -326,10 +316,10 @@
                   </div>
                 </div>
                 <div class="pos-cash-row">
-                  <input id="venta-recibido" type="number" step="0.10" min="0" class="form-control"
+                  <input id="venta-recibido" type="number" step="0.01" inputmode="decimal" min="0" class="form-control"
                     [value]="montoRecibido() ?? ''" (input)="onMontoRecibidoInput($event)" placeholder="0.00">
                   @if (vueltoCalculado() !== null) {
-                    <div class="pos-change-pill" [class.is-short]="vueltoCalculado()! < 0">
+                    <div class="pos-change-pill" [class.is-short]="vueltoCalculado()! < 0" role="status">
                       <span>{{ vueltoCalculado()! >= 0 ? 'Vuelto:' : 'Falta:' }}</span>
                       <strong>S/. {{ (vueltoCalculado()! >= 0 ? vueltoCalculado()! : -vueltoCalculado()!) | number:'1.2-2' }}</strong>
                     </div>
@@ -342,27 +332,32 @@
                 <span>Mostrar boleta electrónica al registrar</span>
               </label>
 
-              <div class="pos-actions-stack">
-                <button type="button" class="btn btn-primary pos-submit-btn" (click)="save()" [disabled]="form.invalid || saving()">
-                  @if (saving()) { <div class="spinner spinner-sm"></div> }
-                  Registrar y Cobrar · S/. {{ totalCalculado() | number:'1.2-2' }}
-                </button>
-                <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-              </div>
             </div>
           </div>
-        </form>
+        </div>
       </div>
+      @if (error()) { <div class="alert alert-danger pos-submit-error" role="alert">{{ error() }}</div> }
+      <footer class="modal-footer pos-footer">
+        <div class="pos-total" role="status">
+          <span>Total a cobrar</span>
+          <strong>S/ {{ totalCalculado() | number:'1.2-2' }}</strong>
+        </div>
+        <button type="button" class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()" aria-keyshortcuts="F2">
+          @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
+          {{ saving() ? 'Registrando…' : 'Registrar venta' }}
+        </button>
+      </footer>
     </div>
   </div>
 }
 
 <!-- Modal Detalle Venta / Boleta Electrónica -->
 @if (showDetalle() && ventaDetalle()) {
-  <div class="modal-overlay" (click)="showDetalle.set(false)" (keydown.escape)="showDetalle.set(false)">
-    <div class="modal modal-boleta printable-ticket" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+  <div class="modal-overlay sales-overlay" (click)="showDetalle.set(false)" (keydown.escape)="showDetalle.set(false)">
+    <div class="modal modal-boleta printable-ticket" role="dialog" aria-modal="true" aria-labelledby="sales-receipt-title"
+      cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
       <div class="boleta-toolbar no-print">
-        <span class="boleta-toolbar-label">Vista previa de comprobante</span>
+        <h2 id="sales-receipt-title" class="boleta-toolbar-label">Boleta de venta</h2>
         <div class="row-gap-10">
           <button type="button" class="btn btn-primary btn-sm" (click)="imprimirTicket()">
             <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd"/></svg>
@@ -512,17 +507,18 @@
 
 <!-- Confirmar anulación de venta -->
 @if (showConfirmAnular()) {
-  <div class="modal-overlay" (click)="cancelAnular()" (keydown.escape)="cancelAnular()">
-    <div class="modal modal-confirm" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+  <div class="modal-overlay sales-overlay" (click)="cancelAnular()" (keydown.escape)="cancelAnular()">
+    <div class="modal modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sales-void-title"
+      aria-describedby="sales-void-desc" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
       <div class="modal-body modal-confirm-body">
         <div class="icon-box-danger">
           <svg viewBox="0 0 20 20" fill="currentColor" width="26" class="text-danger"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
         </div>
-        <h2 class="modal-confirm-title">¿Anular venta #{{ anulandoId()?.toString()?.padStart(4, '0') }}?</h2>
-        <p class="modal-confirm-desc">Esta acción marcará la boleta como anulada y repondrá el stock de los medicamentos vendidos.</p>
+        <h2 class="modal-confirm-title" id="sales-void-title">¿Anular venta #{{ anulandoId()?.toString()?.padStart(4, '0') }}?</h2>
+        <p class="modal-confirm-desc" id="sales-void-desc">Esta acción marcará la boleta como anulada y repondrá el stock de los medicamentos vendidos.</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="cancelAnular()">Cancelar</button>
+        <button type="button" class="btn btn-secondary" cdkFocusInitial (click)="cancelAnular()" [disabled]="anulando()">Cancelar</button>
         <button type="button" class="btn btn-danger" (click)="doAnular()" [disabled]="anulando()">
           @if (anulando()) { <div class="spinner spinner-sm"></div> }
           Anular venta
