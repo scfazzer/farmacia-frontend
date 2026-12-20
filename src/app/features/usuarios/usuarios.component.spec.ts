@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { InteractivityChecker } from '@angular/cdk/a11y';
 import { of, throwError } from 'rxjs';
 import { UsuariosComponent } from './usuarios.component';
 import { UsuarioService } from '../../core/services/usuario.service';
@@ -18,7 +19,10 @@ describe('UsuariosComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [UsuariosComponent],
-      providers: [{ provide: UsuarioService, useValue: svcMock }],
+      providers: [
+        { provide: UsuarioService, useValue: svcMock },
+        { provide: InteractivityChecker, useValue: { isFocusable: () => true, isTabbable: () => true } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(UsuariosComponent);
@@ -44,6 +48,25 @@ describe('UsuariosComponent', () => {
     component.closeModal();
 
     component.toggleEstado(component.items()[0]);
+    expect(svcMock.cambiarEstado).toHaveBeenCalledWith(1, false);
+  });
+
+  it('requires confirmation before deactivating a user', () => {
+    fixture.nativeElement.querySelector('.account-deactivate').click();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('[role="alertdialog"]');
+    expect(dialog.textContent).toContain('@admin');
+    expect(svcMock.cambiarEstado).not.toHaveBeenCalled();
+
+    dialog.querySelector('.btn-secondary').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(svcMock.cambiarEstado).not.toHaveBeenCalled();
+
+    fixture.nativeElement.querySelector('.account-deactivate').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[role="alertdialog"] .btn-danger').click();
     expect(svcMock.cambiarEstado).toHaveBeenCalledWith(1, false);
   });
 });

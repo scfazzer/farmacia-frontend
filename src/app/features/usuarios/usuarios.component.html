@@ -1,110 +1,239 @@
-<div class="page fade-in">
-  <div class="page-header">
+<div class="page accounts-page">
+  <header class="page-header">
     <div>
-      <h1 class="page-title"><app-nav-icon name="shield" class="page-title-icon" />Usuarios</h1>
-      <p class="page-subtitle">Gestión de accesos al sistema</p>
+      <h1 class="page-title"><app-nav-icon name="shield" class="page-title-icon" aria-hidden="true" />Usuarios</h1>
+      <p class="page-subtitle">Administra las cuentas, los roles y el acceso del equipo.</p>
     </div>
-    <button class="btn btn-primary" (click)="openCreate()">
-      <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-      Nuevo Usuario
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <lucide-icon [img]="Plus" [size]="18" aria-hidden="true" />
+      Nuevo usuario
     </button>
-  </div>
+  </header>
 
-  @if (success()) { <div class="alert alert-success mb-16"><svg viewBox="0 0 20 20" fill="currentColor" width="16" class="alert-icon"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg> {{ success() }}</div> }
-
-  @if (loading()) {
-    <div class="skeleton-grid">
-      @for (item of [1,2,3,4]; track item) {
-        <div class="card skeleton-card">
-          <div class="skeleton-card-top">
-            <div class="skeleton skeleton-avatar"></div>
-            <div style="flex:1">
-              <div class="skeleton skeleton-line"></div>
-              <div class="skeleton skeleton-line-sm"></div>
-            </div>
-          </div>
-          <div class="skeleton skeleton-line-sm"></div>
-        </div>
-      }
-    </div>
-  } @else {
-    <div class="user-grid">
-      @for (u of items(); track u.id) {
-        <div class="card card-body user-card">
-          <div class="user-card-top">
-            <div class="user-avatar-lg" [class.is-admin]="u.rol === 'ADMIN'">
-              {{ u.nombreCompleto.charAt(0) }}
-            </div>
-            <div>
-              <div class="user-card-name">{{ u.nombreCompleto }}</div>
-              <div class="text-xs">&#64;{{ u.username }}</div>
-            </div>
-            <div class="user-card-rolebadge">
-              <span class="badge" [class.badge-success]="u.rol === 'ADMIN'" [class.badge-info]="u.rol !== 'ADMIN'">{{ u.rol }}</span>
-            </div>
-          </div>
-          <div class="user-card-bottom">
-            <button class="badge badge-toggle" [class.badge-success]="u.activo" [class.badge-gray]="!u.activo" (click)="toggleEstado(u)">
-              {{ u.activo ? '● Activo' : '○ Inactivo' }}
-            </button>
-            <button class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(u)" aria-label="Editar usuario">
-              <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-            </button>
+  <section aria-labelledby="accounts-title">
+    <header class="accounts-toolbar">
+      <div>
+        <h2 id="accounts-title">Cuentas del equipo</h2>
+        @if (!loading() && !loadError()) {
+          <p class="account-meta" role="status">
+            @if (hasFilters()) {
+              {{ filteredItems().length }} de {{ items().length }} usuarios
+            } @else {
+              {{ items().length }} {{ items().length === 1 ? 'usuario' : 'usuarios' }}
+            }
+          </p>
+        }
+      </div>
+      <div class="accounts-controls">
+        <div class="account-search">
+          <label for="account-search">Buscar usuario</label>
+          <div class="account-search-input">
+            <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+            <input #searchInput id="account-search" class="form-control" type="text" autocomplete="off"
+              placeholder="Nombre o nombre de usuario" [value]="searchTerm()" (input)="searchTerm.set(searchInput.value)">
           </div>
         </div>
+        <div>
+          <label for="account-role">Rol</label>
+          <select #role id="account-role" class="form-control" [value]="roleFilter()" (change)="roleFilter.set(role.value)">
+            <option value="">Todos</option>
+            @for (roleOption of roles; track roleOption.value) {
+              <option [value]="roleOption.value">{{ roleOption.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="account-status">Estado</label>
+          <select #status id="account-status" class="form-control" [value]="statusFilter()" (change)="statusFilter.set(status.value)">
+            <option value="">Todos</option>
+            <option value="active">Activos</option>
+            <option value="inactive">Inactivos</option>
+          </select>
+        </div>
+      </div>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-ghost account-clear" (click)="clearFilters(); searchInput.focus()">
+          <lucide-icon [img]="X" [size]="16" aria-hidden="true" />
+          Limpiar filtros
+        </button>
       }
-    </div>
-  }
+    </header>
+
+    @if (loading()) {
+      <div class="card account-feedback" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando usuarios…</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="card account-feedback">
+        <p class="empty-title" role="alert">No se pudo cargar la lista de usuarios</p>
+        <button type="button" class="btn btn-secondary" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (filteredItems().length === 0) {
+      <div class="card account-feedback">
+        <div class="account-empty-icon"><app-nav-icon name="users" aria-hidden="true" /></div>
+        @if (hasFilters()) {
+          <p class="empty-title">No encontramos usuarios</p>
+          <p>Prueba con otro nombre o ajusta los filtros.</p>
+        } @else {
+          <p class="empty-title">Aún no hay usuarios registrados</p>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">Registrar usuario</button>
+        }
+      </div>
+    } @else {
+      <ul class="accounts-grid">
+        @for (user of filteredItems(); track user.id) {
+          <li class="card account-card">
+            <div class="account-identity">
+              <span class="account-avatar" aria-hidden="true">{{ initials(user.nombreCompleto) }}</span>
+              <div class="account-name">
+                <h3>{{ user.nombreCompleto }}</h3>
+                <p class="account-meta">&#64;{{ user.username }}</p>
+              </div>
+            </div>
+            <dl class="account-details">
+              <div>
+                <dt>Rol</dt>
+                <dd>
+                  <span class="account-role" [class.account-role-admin]="user.rol === 'ADMIN'">
+                    @if (user.rol === 'ADMIN') { <lucide-icon [img]="ShieldCheck" [size]="15" aria-hidden="true" /> }
+                    {{ roleLabel(user.rol) }}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  <span class="account-state" [class.account-state-active]="user.activo">
+                    <span class="account-dot" aria-hidden="true"></span>
+                    {{ user.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+            <footer class="account-actions">
+              <button type="button" class="btn btn-ghost account-edit"
+                [attr.aria-label]="'Editar a ' + user.nombreCompleto" (click)="openEdit(user)">
+                <lucide-icon [img]="Pencil" [size]="16" aria-hidden="true" />
+                Editar
+              </button>
+              <button type="button" class="btn btn-ghost" [class.account-deactivate]="user.activo"
+                [attr.aria-label]="(user.activo ? 'Desactivar a ' : 'Activar a ') + user.nombreCompleto"
+                [disabled]="changingId() !== null" (click)="requestStatusChange(user)">
+                {{ changingId() === user.id ? 'Actualizando…' : user.activo ? 'Desactivar' : 'Activar' }}
+              </button>
+            </footer>
+          </li>
+        }
+      </ul>
+    }
+  </section>
 </div>
 
 @if (showModal()) {
-  <div class="modal-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
-    <div class="modal" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ editingId() ? 'Editar Usuario' : 'Nuevo Usuario' }}</h2>
-        <button class="btn btn-ghost btn-icon" (click)="closeModal()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+  <div class="modal-overlay account-overlay" (click)="closeModal()" (keydown.escape)="closeModal()">
+    <form class="modal account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title"
+      cdkTrapFocus cdkTrapFocusAutoCapture [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <h2 id="account-modal-title">{{ editingId() !== null ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+          <p class="account-meta">Los campos marcados con * son obligatorios.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar ficha" [disabled]="saving()" (click)="closeModal()">
+          <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
         </button>
-      </div>
+      </header>
       <div class="modal-body">
-        @if (error()) { <div class="alert alert-danger mb-14">{{ error() }}</div> }
-        <form [formGroup]="form">
+        @if (error()) { <div class="alert alert-danger mb-16" role="alert">{{ error() }}</div> }
+        <fieldset class="account-fields" [disabled]="saving()">
+          <legend>Identidad y rol</legend>
           <div class="form-grid">
             <div class="form-group col-span-2">
-              <label class="form-label" for="usr-nombre">Nombre Completo *</label>
-              <input id="usr-nombre" class="form-control" formControlName="nombreCompleto" [class.is-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched">
+              <label class="form-label" for="usr-nombre">Nombre completo *</label>
+              <input id="usr-nombre" class="form-control" formControlName="nombreCompleto" required cdkFocusInitial
+                [class.is-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched"
+                [attr.aria-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched ? 'usr-nombre-error' : null">
+              @if (f['nombreCompleto'].invalid && f['nombreCompleto'].touched) {
+                <span class="form-error" id="usr-nombre-error">Ingresa el nombre completo.</span>
+              }
             </div>
             <div class="form-group">
-              <label class="form-label" for="usr-username">Username *</label>
-              <input id="usr-username" class="form-control" formControlName="username" [class.is-invalid]="f['username'].invalid && f['username'].touched" [attr.disabled]="editingId() ? true : null">
+              <label class="form-label" for="usr-username">Nombre de usuario *</label>
+              <input id="usr-username" class="form-control" formControlName="username" autocomplete="off"
+                autocapitalize="none" spellcheck="false" required [readOnly]="editingId() !== null"
+                [class.is-invalid]="f['username'].invalid && f['username'].touched"
+                [attr.aria-invalid]="f['username'].invalid && f['username'].touched ? 'true' : null"
+                [attr.aria-describedby]="editingId() !== null ? 'usr-username-help' : f['username'].invalid && f['username'].touched ? 'usr-username-error' : null">
+              @if (editingId() !== null) {
+                <span class="account-meta" id="usr-username-help">El nombre de usuario es fijo.</span>
+              } @else if (f['username'].invalid && f['username'].touched) {
+                <span class="form-error" id="usr-username-error">Ingresa al menos 3 caracteres.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="usr-rol">Rol *</label>
-              <select id="usr-rol" class="form-control filter-select" formControlName="rol" style="padding:10px 14px">
-                <option value="ADMIN">ADMIN</option>
-                <option value="EMPLEADO">EMPLEADO</option>
+              <select id="usr-rol" class="form-control" formControlName="rol" required>
+                @for (roleOption of roles; track roleOption.value) {
+                  <option [value]="roleOption.value">{{ roleOption.label }}</option>
+                }
+                @if (f['rol'].value && f['rol'].value !== 'ADMIN' && f['rol'].value !== 'EMPLEADO') {
+                  <option [value]="f['rol'].value">{{ f['rol'].value }}</option>
+                }
               </select>
             </div>
-            <div class="form-group col-span-2">
-              <label class="form-label" for="usr-password">{{ editingId() ? 'Nueva Contraseña (dejar vacío para no cambiar)' : 'Contraseña *' }}</label>
-              <div style="position:relative">
-                <input id="usr-password" class="form-control" [type]="showPass() ? 'text' : 'password'" formControlName="password" [class.is-invalid]="f['password'].invalid && f['password'].touched" style="padding-right:40px">
-                <button type="button" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--gray-500);cursor:pointer" (click)="showPass.set(!showPass())">
-                  <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
-                </button>
-              </div>
-              @if (f['password'].errors?.['minlength'] && f['password'].touched) { <span class="form-error">Mínimo 6 caracteres</span> }
-            </div>
           </div>
-        </form>
+        </fieldset>
+        <fieldset class="account-fields" [disabled]="saving()">
+          <legend>Credenciales</legend>
+          <div class="form-group">
+            <label class="form-label" for="usr-password">{{ editingId() !== null ? 'Nueva contraseña (opcional)' : 'Contraseña *' }}</label>
+            <div class="account-password">
+              <input id="usr-password" class="form-control" [type]="showPass() ? 'text' : 'password'"
+                formControlName="password" autocomplete="new-password" [required]="editingId() === null"
+                aria-describedby="usr-password-help"
+                [attr.aria-invalid]="f['password'].invalid && f['password'].touched ? 'true' : null"
+                [class.is-invalid]="f['password'].invalid && f['password'].touched">
+              <button type="button" class="btn btn-ghost btn-icon" (click)="showPass.set(!showPass())"
+                [attr.aria-label]="showPass() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                <lucide-icon [img]="showPass() ? EyeOff : Eye" [size]="18" aria-hidden="true" />
+              </button>
+            </div>
+            <p id="usr-password-help" [class.form-error]="f['password'].invalid && f['password'].touched" class="account-meta">
+              @if (f['password'].invalid && f['password'].touched) {
+                {{ f['password'].hasError('required') ? 'Ingresa una contraseña.' : 'Usa al menos 6 caracteres.' }}
+              } @else {
+                {{ editingId() !== null ? 'Deja el campo vacío para conservar la contraseña actual.' : 'Usa al menos 6 caracteres.' }}
+              }
+            </p>
+          </div>
+        </fieldset>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-        <button class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()">
-          @if (saving()) { <div class="spinner spinner-sm"></div> }
-          Guardar
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="saving()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
+          {{ saving() ? 'Guardando…' : editingId() !== null ? 'Guardar cambios' : 'Crear usuario' }}
         </button>
+      </footer>
+    </form>
+  </div>
+}
+
+@if (pendingDeactivation(); as user) {
+  <div class="modal-overlay account-overlay" (click)="cancelDeactivation()" (keydown.escape)="cancelDeactivation()">
+    <div class="modal account-confirm" role="alertdialog" aria-modal="true" aria-labelledby="account-confirm-title"
+      aria-describedby="account-confirm-desc" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+      <header class="modal-header"><h2 id="account-confirm-title">¿Desactivar usuario?</h2></header>
+      <div class="modal-body">
+        <p id="account-confirm-desc">La cuenta de <strong>{{ user.nombreCompleto }}</strong> (&#64;{{ user.username }}) quedará inactiva.</p>
       </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" cdkFocusInitial [disabled]="changingId() !== null" (click)="cancelDeactivation()">Cancelar</button>
+        <button type="button" class="btn btn-danger" [disabled]="changingId() !== null" (click)="toggleEstado(user)">
+          {{ changingId() !== null ? 'Desactivando…' : 'Desactivar' }}
+        </button>
+      </footer>
     </div>
   </div>
 }
