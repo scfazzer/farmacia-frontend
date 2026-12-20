@@ -1,6 +1,10 @@
 import { Component, signal, HostListener, computed, inject } from "@angular/core";
-import { RouterOutlet, RouterLink, RouterLinkActive } from "@angular/router";
-import { CommonModule } from "@angular/common";
+import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from "@angular/router";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { NgTemplateOutlet } from "@angular/common";
+import { A11yModule } from "@angular/cdk/a11y";
+import { ChevronRight, LogIn, LogOut, LucideAngularModule, Menu, Plus, X } from "lucide-angular";
+import { filter, map } from "rxjs";
 import { AuthService } from "../../core/services/auth.service";
 import { KeycloakService } from "../../core/services/keycloak.service";
 import { environment } from "../../../environments/environment";
@@ -31,7 +35,7 @@ function readStoredCollapsed(): boolean {
 @Component({
   selector: "app-layout",
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, NavIconComponent],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, NavIconComponent, A11yModule, LucideAngularModule],
   templateUrl: "./layout.component.html",
   styleUrls: ["./layout.component.css"]
 })
@@ -39,6 +43,17 @@ export class LayoutComponent {
   readonly auth = inject(AuthService);
   readonly keycloak = inject(KeycloakService);
   readonly keycloakEnabled = environment.keycloak.enabled;
+  readonly ChevronRight = ChevronRight;
+  readonly LogIn = LogIn;
+  readonly LogOut = LogOut;
+  readonly Menu = Menu;
+  readonly Plus = Plus;
+  readonly X = X;
+  private readonly router = inject(Router);
+  private readonly currentUrl = toSignal(this.router.events.pipe(
+    filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+    map(event => event.urlAfterRedirects)
+  ), { initialValue: this.router.url });
 
   mobileMenuOpen = signal(false);
   collapsed = signal(readStoredCollapsed());
@@ -61,7 +76,7 @@ export class LayoutComponent {
       ]
     },
     {
-      label: "Administración & Seguridad",
+      label: "Administración",
       items: [
         { icon: "users", label: "Usuarios", route: "/usuarios", adminOnly: true },
         { icon: "shield", label: "Seguridad Keycloak", route: "/security-demo" },
@@ -109,6 +124,25 @@ export class LayoutComponent {
 
   visibleNavFlat = computed(() => this.visibleGroups().flatMap(g => g.items));
 
+  readonly currentSection = computed(() => {
+    const path = this.currentUrl().split(/[?#]/, 1)[0];
+    for (const group of this.visibleGroups()) {
+      const item = group.items.find(item => item.route === path || path.startsWith(item.route + '/'));
+      if (item) return { group: group.label, label: item.label };
+    }
+    return null;
+  });
+
+  initials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('').toUpperCase() || 'U';
+  }
+
+  roleLabel(role: string): string {
+    if (role === 'ADMIN') return 'Administrador';
+    if (role === 'EMPLEADO') return 'Empleado';
+    return role === 'USER' ? 'Usuario' : role;
+  }
+
   toggleCollapsed() {
     const next = !this.collapsed();
     this.collapsed.set(next);
@@ -131,4 +165,9 @@ export class LayoutComponent {
 
   @HostListener("document:keydown.escape")
   closeMobile() { this.mobileMenuOpen.set(false); }
+
+  @HostListener("window:resize")
+  closeMobileOnDesktop(): void {
+    if (this.mobileMenuOpen() && window.innerWidth > 900) this.closeMobile();
+  }
 }

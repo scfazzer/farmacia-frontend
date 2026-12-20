@@ -53,16 +53,12 @@ describe('DashboardComponent', () => {
     expect(component.error()).toContain('No se pudo cargar');
   });
 
-  it('should compute urgenciaBadge, stockPct and stockClass', () => {
+  it('labels expiration alerts by urgency', () => {
     expect(component.urgenciaBadge(5)).toBe('badge-danger');
     expect(component.urgenciaBadge(15)).toBe('badge-warning');
     expect(component.urgenciaBadge(45)).toBe('badge-info');
     expect(component.diasParaVencer(new Date(Date.now() + 86400000 * 2).toISOString())).toBeGreaterThanOrEqual(1);
 
-    expect(component.stockPct({ stock: 5, stockMinimo: 0 } as never)).toBe(100);
-    expect(component.stockClass({ stock: 2, stockMinimo: 10 } as never)).toBe('danger');
-    expect(component.stockClass({ stock: 15, stockMinimo: 10 } as never)).toBe('warn');
-    expect(component.stockClass({ stock: 35, stockMinimo: 10 } as never)).toBe('ok');
   });
 
   it('groups completed sales by day and keeps recent sales ordered', () => {
@@ -71,8 +67,8 @@ describe('DashboardComponent', () => {
       component.ventas.set([venta(1, 19, 25), venta(2, 20, 12.5), venta(3, 20, 8, 'ANULADA'), venta(4, 13, 50)]);
 
       expect(component.ultimasVentas().map(item => item.id)).toEqual([2, 3, 1, 4]);
-      expect(component.ventasUltimos7Dias()).toHaveLength(7);
-      expect(component.ventasUltimos7Dias().slice(-2)).toEqual([
+      expect(component.salesPoints()).toHaveLength(7);
+      expect(component.salesPoints().slice(-2)).toEqual([
         expect.objectContaining({ fullDate: '19/12', total: 25, count: 1 }),
         { label: 'Hoy', fullDate: '20/12', total: 12.5, count: 1 },
       ]);
@@ -82,7 +78,30 @@ describe('DashboardComponent', () => {
       expect(formatter.formatter(12.5, { dataPointIndex: 6 })).toBe('S/. 12.50 (1 venta)');
       expect(formatter.formatter(0, { dataPointIndex: 7 })).toBe('S/. 0.00 (0 ventas)');
       expect(component.proyeccionMensual()).toBe(775);
-      expect(component.progresoMesPct()).toBe(65);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('groups weeks from Monday and includes the preceding calendar year in the monthly view', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 0, 4, 12));
+    try {
+      component.ventas.set([
+        { ...venta(1, 20, 25), fechaVenta: new Date(2026, 11, 31, 12).toISOString() },
+        { ...venta(2, 20, 8), fechaVenta: new Date(2027, 0, 3, 12).toISOString() },
+        { ...venta(3, 20, 12), fechaVenta: new Date(2027, 0, 4, 8).toISOString() },
+        { ...venta(4, 20, 100, 'ANULADA'), fechaVenta: new Date(2027, 0, 4, 9).toISOString() },
+        { ...venta(5, 20, 100), fechaVenta: new Date(2027, 0, 5, 9).toISOString() },
+      ]);
+
+      component.salesPeriod.set('week');
+      expect(component.salesPoints()).toHaveLength(8);
+      expect(component.salesPoints().slice(-2).map(({ total, count }) => [total, count])).toEqual([[33, 2], [12, 1]]);
+
+      component.salesPeriod.set('month');
+      expect(component.salesPoints()).toHaveLength(12);
+      expect(component.salesPoints().slice(-2).map(({ total, count }) => [total, count])).toEqual([[25, 1], [20, 2]]);
+      expect(component.salesChartOptions().series[0].data).toHaveLength(12);
     } finally {
       jest.useRealTimers();
     }
@@ -97,13 +116,11 @@ describe('DashboardComponent', () => {
     component.cargar(true);
     expect(component.stockBajo()).toHaveLength(6);
     expect(component.alertTab()).toBe('stock');
-    expect(notification).toHaveBeenCalledWith('Dashboard actualizado');
-    expect(component.inventarioSegments().map(segment => segment.value)).toEqual([7, 1, 2]);
+    expect(notification).toHaveBeenCalledWith('Indicadores actualizados');
     component.irABuscarMedicamento();
     expect(navigate).toHaveBeenCalledWith(['/medicamentos']);
 
     component.data.set(null);
-    expect(component.inventarioSegments()).toEqual([]);
     expect(component.proyeccionMensual()).toBe(0);
     notification.mockRestore();
   });
@@ -149,6 +166,17 @@ describe('DashboardComponent', () => {
       { nombre: 'Paracetamol', cantidad: 4, total: 20 },
       { nombre: 'Ibuprofeno', cantidad: 2, total: 10 },
     ]);
-    expect(component.topMedicamentosChartOptions().series[0].data).toEqual([4, 2]);
+  });
+
+  it('keeps indicators and expiration alerts available when stock alerts fail', () => {
+    dashMock.getStockBajo.mockReturnValue(throwError(() => new Error('fail')));
+    component.cargar();
+    fixture.detectChanges();
+
+    expect(component.data()?.medicamentosStockBajo).toBe(2);
+    expect(component.stockState()).toBe('error');
+    expect(fixture.nativeElement.querySelector('.dashboard-alerts').textContent).toContain('No se pudo consultar el stock bajo');
+    expect(component.expiryState()).toBe('ready');
+    expect(component.refreshing()).toBe(false);
   });
 });

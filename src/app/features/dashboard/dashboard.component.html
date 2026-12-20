@@ -1,358 +1,255 @@
-<div class="page fade-in">
-  <!-- Header -->
-  <header class="page-header dash-header">
-    <div class="dash-heading">
-      <p class="dash-date">{{ today | date:'EEEE, d \'de\' MMMM yyyy' }}</p>
-      <h1 class="page-title dash-title">Bienvenido, {{ (auth.currentUser()?.nombreCompleto || '').split(' ')[0] || 'Equipo' }}</h1>
+<div class="page dashboard-page">
+  <header class="page-header dashboard-header">
+    <div>
+      <h1 class="page-title">Bienvenido, {{ (auth.currentUser()?.nombreCompleto || '').trim().split(' ')[0] || 'equipo' }}</h1>
+      <p class="dashboard-date">{{ today | date:'EEEE, d \'de\' MMMM yyyy' }}</p>
     </div>
-    <div class="header-actions">
-      <form class="dash-search" (submit)="$event.preventDefault(); irABuscarMedicamento()">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-        <label class="dash-search-label" for="dashboard-medication-search">Buscar medicamento</label>
-        <input id="dashboard-medication-search" type="text" placeholder="Buscar medicamento..." [(ngModel)]="busquedaHeader" name="busquedaHeader" [ngModelOptions]="{standalone: true}">
-      </form>
-      <button type="button" class="btn btn-secondary dash-refresh-btn" (click)="cargar(true)" title="Actualizar datos" aria-label="Actualizar datos">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
-        <span class="dash-refresh-label">Actualizar</span>
+    <div class="dashboard-actions">
+      <button type="button" class="btn btn-secondary" (click)="cargar(true)" [disabled]="refreshing()">
+        <lucide-icon [img]="RefreshCw" [size]="17" aria-hidden="true" />
+        {{ refreshing() ? 'Actualizando…' : 'Actualizar' }}
       </button>
       <a class="btn btn-primary" routerLink="/ventas">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
-        Nueva Venta
+        <lucide-icon [img]="ShoppingCart" [size]="17" aria-hidden="true" /> Abrir ventas
       </a>
     </div>
   </header>
 
+  <form class="dashboard-search" (submit)="$event.preventDefault(); irABuscarMedicamento()">
+    <label for="dashboard-medication-search">Buscar en el inventario</label>
+    <div class="dashboard-search-controls">
+      <div>
+        <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
+        <input id="dashboard-medication-search" class="form-control" type="text" placeholder="Nombre"
+          [(ngModel)]="busquedaHeader" name="busquedaHeader" autocomplete="off">
+      </div>
+      <button type="submit" class="btn btn-secondary">Buscar</button>
+    </div>
+  </form>
+
   @if (error()) {
-    <div class="alert alert-danger fade-in mb-20" role="alert">{{ error() }}</div>
+    <div class="alert alert-danger dashboard-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn btn-secondary" (click)="cargar()" [disabled]="refreshing()">Reintentar</button>
+    </div>
   }
 
-  @if (loading()) {
-    <!-- Skeleton layout matching dashboard geometry -->
-    <div class="dash-skeleton" aria-busy="true" aria-label="Cargando resumen">
-      <div class="kpi-grid">
-        <div class="skeleton dash-sk-kpi-hero"></div>
-        <div class="skeleton dash-sk-kpi"></div>
-        <div class="skeleton dash-sk-kpi"></div>
-        <div class="skeleton dash-sk-kpi"></div>
-      </div>
-      <div class="charts-row">
-        <div class="skeleton dash-sk-chart"></div>
-        <div class="skeleton dash-sk-chart"></div>
-      </div>
-    </div>
-  } @else if (data()) {
-
-    <!-- ══ Estado de inventario inline (discreto y accionable) ══ -->
-    @if (data()!.medicamentosStockBajo > 0 || data()!.medicamentosProximosAVencer > 0) {
-      <div class="alert-strip fade-in-2" role="status">
-        <div class="alert-strip-lead">
-          <span class="urgency-dot" aria-hidden="true"></span>
-          <span>Atención requerida</span>
-        </div>
-        <div class="urgency-pills">
-          @if (data()!.medicamentosStockBajo > 0) {
-            <a class="urgency-pill is-critical" routerLink="/medicamentos">
-              <svg viewBox="0 0 20 20" fill="currentColor" width="14" aria-hidden="true"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-              <strong>{{ data()!.medicamentosStockBajo }}</strong> con stock crítico
-              <span class="urgency-arrow" aria-hidden="true">→</span>
-            </a>
-          }
-          @if (data()!.medicamentosProximosAVencer > 0) {
-            <a class="urgency-pill is-warning" routerLink="/medicamentos">
-              <svg viewBox="0 0 20 20" fill="currentColor" width="14" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
-              <strong>{{ data()!.medicamentosProximosAVencer }}</strong> vencen en 60 días
-              <span class="urgency-arrow" aria-hidden="true">→</span>
-            </a>
-          }
-        </div>
-      </div>
-    } @else {
-      <div class="all-clear fade-in-2" role="status">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
-        <span>Inventario en orden — sin productos críticos ni próximos a vencer.</span>
-      </div>
-    }
-
-    <!-- ══ KPIs: 1 tarjeta focal botánica + 3 métricas tranquilas ══ -->
-    <section class="kpi-grid fade-in-3" aria-label="Indicadores principales">
-      <a class="kpi-card kpi-hero" routerLink="/ventas">
-        <div class="kpi-hero-mesh" aria-hidden="true"></div>
-        <div class="kpi-top">
-          <span class="kpi-hero-tag">
-            <span class="kpi-hero-dot" aria-hidden="true"></span>
-            Ventas de hoy
-          </span>
-          <span class="kpi-hero-arrow" aria-hidden="true">↗</span>
-        </div>
-        <div class="kpi-hero-value">S/. {{ data()!.totalVentasHoy | number:'1.2-2' }}</div>
-        <div class="kpi-hero-foot">
-          <strong>{{ data()!.ventasHoy }}</strong>
-          transacción{{ data()!.ventasHoy !== 1 ? 'es' : '' }} registrada{{ data()!.ventasHoy !== 1 ? 's' : '' }}
-        </div>
+  @if (data(); as summary) {
+    <section class="card dashboard-summary" aria-label="Indicadores de la farmacia" [attr.aria-busy]="loading()">
+      <a class="dashboard-metric dashboard-metric-main" routerLink="/ventas">
+        <span>Ventas de hoy</span>
+        <strong>S/ {{ summary.totalVentasHoy | number:'1.2-2' }}</strong>
+        <small>{{ summary.ventasHoy }} {{ summary.ventasHoy === 1 ? 'venta registrada' : 'ventas registradas' }}</small>
       </a>
-
-      <a class="kpi-card" routerLink="/ventas">
-        <div class="kpi-top">
-          <span class="kpi-label">Ventas del mes</span>
-          <span class="kpi-icon-quiet"><app-nav-icon name="cart" /></span>
-        </div>
-        <div class="kpi-value">S/. {{ data()!.totalVentasMes | number:'1.2-2' }}</div>
-        <div class="kpi-progress-wrap">
-          <div class="kpi-progress-track">
-            <div class="kpi-progress-fill" [style.width.%]="progresoMesPct()"></div>
-          </div>
-          <span class="kpi-progress-text">{{ progresoMesPct() }}% del mes · {{ data()!.ventasMes }} venta{{ data()!.ventasMes !== 1 ? 's' : '' }}</span>
-        </div>
+      <a class="dashboard-metric" routerLink="/ventas">
+        <span>Ventas del mes</span>
+        <strong>S/ {{ summary.totalVentasMes | number:'1.2-2' }}</strong>
+        <small>{{ summary.ventasMes }} {{ summary.ventasMes === 1 ? 'venta registrada' : 'ventas registradas' }}</small>
       </a>
-
-      <a class="kpi-card" [class.is-alert]="data()!.medicamentosStockBajo > 0" routerLink="/medicamentos">
-        <div class="kpi-top">
-          <span class="kpi-label">Medicamentos</span>
-          <span class="kpi-icon-quiet" [class.is-alert-icon]="data()!.medicamentosStockBajo > 0"><app-nav-icon name="pill" /></span>
-        </div>
-        <div class="kpi-value">{{ data()!.totalMedicamentos }}</div>
-        <div class="kpi-foot-row">
-          @if (data()!.medicamentosStockBajo > 0) {
-            <span class="kpi-status-text is-danger">{{ data()!.medicamentosStockBajo }} con stock crítico</span>
-          } @else {
-            <span class="kpi-status-text is-ok">Stock saludable</span>
-          }
-        </div>
+      <a class="dashboard-metric" routerLink="/medicamentos">
+        <span>Medicamentos</span>
+        <strong>{{ summary.totalMedicamentos }}</strong>
+        <small>En el catálogo</small>
       </a>
-
-      <a class="kpi-card" routerLink="/clientes">
-        <div class="kpi-top">
-          <span class="kpi-label">Clientes</span>
-          <span class="kpi-icon-quiet"><app-nav-icon name="users" /></span>
-        </div>
-        <div class="kpi-value">{{ data()!.totalClientes }}</div>
-        <div class="kpi-foot">Pacientes registrados activos</div>
+      <a class="dashboard-metric" routerLink="/clientes">
+        <span>Clientes</span>
+        <strong>{{ summary.totalClientes }}</strong>
+        <small>Registrados</small>
       </a>
     </section>
+  } @else if (loading()) {
+    <div class="card dashboard-loading" role="status"><span class="spinner" aria-hidden="true"></span> Cargando indicadores…</div>
+  }
 
-    <!-- ══ Gráficos: Actividad semanal real + Inventario / Top 5 ══ -->
-    <section class="charts-row fade-in-3" aria-label="Análisis visual">
-      <div class="card chart-card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-header-title">Actividad de ventas (7 días)</h3>
-            <p class="card-sub">Ingresos diarios reales de ventas completadas</p>
-          </div>
-          <div class="proj-inline-summary">
-            <span class="proj-inline-lbl">Proyección mes</span>
-            <strong class="proj-inline-val">S/. {{ proyeccionMensual() | number:'1.2-2' }}</strong>
-          </div>
+  <div class="dashboard-grid">
+    <section class="card dashboard-panel dashboard-alerts" aria-labelledby="dashboard-alerts-title">
+      <header class="dashboard-panel-header">
+        <div>
+          <h2 id="dashboard-alerts-title">Alertas de inventario</h2>
+          <p class="dashboard-meta">Existencias y vencimientos</p>
         </div>
-        <div class="bar-chart-body">
-          @if (salesChartOptions(); as opts) {
-            <apx-chart
-              [series]="opts.series"
-              [chart]="opts.chart"
-              [xaxis]="opts.xaxis"
-              [yaxis]="opts.yaxis"
-              [dataLabels]="opts.dataLabels"
-              [plotOptions]="opts.plotOptions"
-              [fill]="opts.fill"
-              [grid]="opts.grid"
-              [tooltip]="opts.tooltip"
-              [colors]="opts.colors"
-            />
+        <a class="btn btn-ghost dashboard-link" routerLink="/medicamentos">Inventario <lucide-icon [img]="ArrowUpRight" [size]="16" aria-hidden="true" /></a>
+      </header>
+      <div class="dashboard-switch" role="group" aria-label="Tipo de alerta">
+        <button type="button" [class.is-active]="alertTab() === 'stock'" [attr.aria-pressed]="alertTab() === 'stock'" (click)="alertTab.set('stock')">
+          Stock bajo
+          @if (data(); as summary) {
+            <span class="dashboard-count is-low">{{ summary.medicamentosStockBajo }}</span>
+          }
+        </button>
+        <button type="button" [class.is-active]="alertTab() === 'vencer'" [attr.aria-pressed]="alertTab() === 'vencer'" (click)="alertTab.set('vencer')">
+          Por vencer
+          @if (data(); as summary) {
+            <span class="dashboard-count is-expiring">{{ summary.medicamentosProximosAVencer }}</span>
+          }
+        </button>
+      </div>
+      @if (alertTab() === 'stock') {
+        @switch (stockState()) {
+          @case ('loading') { <p class="dashboard-message" role="status">Cargando existencias…</p> }
+          @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el stock bajo.</p> }
+          @default {
+            <ul class="dashboard-list">
+              @for (m of stockBajo(); track m.id) {
+                <li>
+                  <div>
+                    <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
+                    <span class="dashboard-meta">{{ m.categoriaNombre }}</span>
+                  </div>
+                  <div class="dashboard-row-value">
+                    <strong class="dashboard-low">{{ m.stock }} {{ m.stock === 1 ? 'unidad' : 'unidades' }}</strong>
+                    <span class="dashboard-meta">Mínimo {{ m.stockMinimo }}</span>
+                  </div>
+                </li>
+              } @empty {
+                <li class="dashboard-empty">No hay medicamentos con stock bajo.</li>
+              }
+            </ul>
+          }
+        }
+      } @else {
+        @switch (expiryState()) {
+          @case ('loading') { <p class="dashboard-message" role="status">Cargando vencimientos…</p> }
+          @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar los vencimientos.</p> }
+          @default {
+            <ul class="dashboard-list">
+              @for (m of porVencer(); track m.id) {
+                <li>
+                  <div>
+                    <a class="dashboard-item-link" routerLink="/medicamentos" [queryParams]="{ q: m.nombre }">{{ m.nombre }}</a>
+                    <span class="dashboard-meta">{{ m.categoriaNombre }} · Stock {{ m.stock }}</span>
+                  </div>
+                  <div class="dashboard-row-value">
+                    <strong>{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</strong>
+                    <span [class]="'badge ' + urgenciaBadge(diasParaVencer(m.fechaVencimiento))">
+                      {{ diasParaVencer(m.fechaVencimiento) < 0 ? 'Vencido' : diasParaVencer(m.fechaVencimiento) === 0 ? 'Vence hoy' : diasParaVencer(m.fechaVencimiento) + ' días' }}
+                    </span>
+                  </div>
+                </li>
+              } @empty {
+                <li class="dashboard-empty">No hay medicamentos que venzan en los próximos 60 días.</li>
+              }
+            </ul>
+          }
+        }
+      }
+    </section>
+
+    <section class="card dashboard-panel dashboard-activity" aria-labelledby="dashboard-activity-title">
+      <header class="dashboard-panel-header">
+        <div>
+          <h2 id="dashboard-activity-title">Actividad de ventas</h2>
+          <p class="dashboard-meta">Importes de ventas completadas</p>
+        </div>
+        @if (data(); as summary) {
+          <div class="dashboard-projection">
+            <span class="dashboard-meta">Proyección del mes al ritmo actual</span>
+            <strong>S/ {{ proyeccionMensual() | number:'1.2-2' }}</strong>
+          </div>
+        }
+      </header>
+      <div class="dashboard-period">
+        <div class="dashboard-switch" role="group" aria-label="Agrupar actividad de ventas">
+          @for (period of salesPeriods; track period.key) {
+            <button type="button" [class.is-active]="salesPeriod() === period.key"
+              [attr.aria-pressed]="salesPeriod() === period.key" (click)="salesPeriod.set(period.key)">
+              {{ period.label }}
+            </button>
           }
         </div>
+        <p class="dashboard-meta" role="status">{{ salesPeriodDescription() }} · incluye el periodo actual</p>
       </div>
+      @switch (salesState()) {
+        @case ('loading') { <p class="dashboard-message" role="status">Cargando actividad…</p> }
+        @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar la actividad de ventas.</p> }
+        @default {
+          @if (hasPeriodSales()) {
+            <div class="dashboard-chart" aria-hidden="true">
+              @if (salesChartOptions(); as opts) {
+                <apx-chart [series]="opts.series" [chart]="opts.chart" [xaxis]="opts.xaxis" [yaxis]="opts.yaxis"
+                  [dataLabels]="opts.dataLabels" [plotOptions]="opts.plotOptions" [fill]="opts.fill"
+                  [grid]="opts.grid" [tooltip]="opts.tooltip" [colors]="opts.colors" />
+              }
+            </div>
+            <details class="dashboard-chart-data">
+              <summary>Ver detalle del periodo</summary>
+              <dl>
+                @for (point of salesPoints(); track point.fullDate) {
+                  <div>
+                    <dt>{{ salesPeriod() === 'day' ? point.label + ' ' + point.fullDate : point.fullDate }} <span class="dashboard-meta">{{ point.count }} {{ point.count === 1 ? 'venta' : 'ventas' }}</span></dt>
+                    <dd>S/ {{ point.total | number:'1.2-2' }}</dd>
+                  </div>
+                }
+              </dl>
+            </details>
+          } @else {
+            <p class="dashboard-message">No hubo ventas completadas en este periodo.</p>
+          }
+        }
+      }
+    </section>
 
-      <div class="card chart-card">
-        <div class="card-header">
-          <div class="alert-tabs" role="tablist" aria-label="Resumen de inventario y rotación">
-            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="insightTab() === 'inventario'" [class.is-active]="insightTab() === 'inventario'" (click)="insightTab.set('inventario')">
-              Inventario
-            </button>
-            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="insightTab() === 'top'" [class.is-active]="insightTab() === 'top'" (click)="insightTab.set('top')">
-              Top 5 vendidos
-            </button>
-          </div>
-          <a [routerLink]="insightTab() === 'inventario' ? '/medicamentos' : '/ventas'" class="btn btn-ghost btn-sm">
-            {{ insightTab() === 'inventario' ? 'Catálogo →' : 'Ventas →' }}
-          </a>
-        </div>
-        @if (insightTab() === 'inventario') {
-          <div class="chart-card-body">
-            <app-donut-chart
-              [segments]="inventarioSegments()"
-              [centerValue]="data()!.totalMedicamentos.toString()"
-              centerLabel="productos"
-              [size]="142"
-            />
-            <div class="donut-legend">
-              @for (seg of inventarioSegments(); track seg.label) {
-                <div class="donut-legend-item">
-                  <span class="donut-legend-dot" [style.background]="seg.colorVar"></span>
-                  <span class="donut-legend-label">{{ seg.label }}</span>
-                  <span class="donut-legend-value">{{ seg.value }}</span>
-                  <span class="donut-legend-pct">
-                    {{ data()!.totalMedicamentos > 0 ? ((seg.value / data()!.totalMedicamentos) * 100 | number:'1.0-0') : 0 }}%
+    <section class="card dashboard-panel dashboard-recent" aria-labelledby="dashboard-recent-title">
+      <header class="dashboard-panel-header">
+        <h2 id="dashboard-recent-title">Últimas ventas</h2>
+        <a class="btn btn-ghost dashboard-link" routerLink="/ventas">Ver todas <lucide-icon [img]="ArrowUpRight" [size]="16" aria-hidden="true" /></a>
+      </header>
+      @switch (salesState()) {
+        @case ('loading') { <p class="dashboard-message" role="status">Cargando ventas…</p> }
+        @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar las últimas ventas.</p> }
+        @default {
+          <ul class="dashboard-list dashboard-recent-list">
+            @for (sale of ultimasVentas(); track sale.id) {
+              <li>
+                <div class="dashboard-ticket">
+                  <strong>#{{ sale.id.toString().padStart(4, '0') }}</strong>
+                  <span class="dashboard-meta">{{ sale.fechaVenta | date:'dd/MM · HH:mm' }}</span>
+                </div>
+                <div class="dashboard-customer">{{ sale.clienteNombre || 'Cliente ocasional' }}</div>
+                <div class="dashboard-row-value">
+                  <strong>S/ {{ sale.totalVenta | number:'1.2-2' }}</strong>
+                  <span class="badge" [class.badge-success]="sale.estado === 'COMPLETADA'" [class.badge-danger]="sale.estado === 'ANULADA'">
+                    {{ sale.estado === 'COMPLETADA' ? 'Completada' : sale.estado === 'ANULADA' ? 'Anulada' : sale.estado }}
                   </span>
                 </div>
-              }
-            </div>
-          </div>
-        } @else {
-          @if (topMedicamentos().length === 0) {
-            <div class="empty-state mini-empty">
-              <p class="mini-empty-text">Registra ventas con productos para visualizar el ranking de mayor rotación.</p>
-            </div>
-          } @else {
-            <div class="bar-chart-body">
-              @if (topMedicamentosChartOptions(); as topOpts) {
-                <apx-chart
-                  [series]="topOpts.series"
-                  [chart]="topOpts.chart"
-                  [xaxis]="topOpts.xaxis"
-                  [yaxis]="topOpts.yaxis"
-                  [dataLabels]="topOpts.dataLabels"
-                  [plotOptions]="topOpts.plotOptions"
-                  [fill]="topOpts.fill"
-                  [grid]="topOpts.grid"
-                  [tooltip]="topOpts.tooltip"
-                  [colors]="topOpts.colors"
-                />
-              }
-            </div>
-          }
+              </li>
+            } @empty {
+              <li class="dashboard-empty">Aún no hay ventas registradas.</li>
+            }
+          </ul>
         }
-      </div>
+      }
     </section>
 
-    <!-- ══ Sección operativa: Últimas ventas + Alertas con pestañas ══ -->
-    <section class="tables-row fade-in-4" aria-label="Actividad reciente y alertas">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-header-title">Últimas ventas</h3>
-            <p class="card-sub">Transacciones recientes registradas en mostrador</p>
-          </div>
-          <a routerLink="/ventas" class="btn btn-ghost btn-sm">Ver todas →</a>
+    <section class="card dashboard-panel dashboard-ranking" aria-labelledby="dashboard-ranking-title">
+      <header class="dashboard-panel-header">
+        <div>
+          <h2 id="dashboard-ranking-title">Medicamentos más vendidos</h2>
+          <p class="dashboard-meta">Por unidades en las ventas completadas del historial</p>
         </div>
-        @if (ultimasVentas().length === 0) {
-          <div class="empty-state mini-empty">
-            <p class="mini-empty-text">Aún no hay ventas registradas.</p>
-            <a routerLink="/ventas" class="btn btn-secondary btn-sm mt-12">Registrar primera venta</a>
-          </div>
-        } @else {
-          <div class="table-wrapper">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>Ticket</th>
-                  <th>Cliente</th>
-                  <th>Fecha</th>
-                  <th class="text-right">Total</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (v of ultimasVentas(); track v.id) {
-                  <tr>
-                    <td><span class="ticket-chip">#{{ v.id.toString().padStart(4,'0') }}</span></td>
-                    <td>
-                      <div class="med-name">{{ v.clienteNombre || 'Cliente ocasional' }}</div>
-                      <div class="med-cat">{{ v.detalles ? v.detalles.length : 0 }} producto{{ (v.detalles ? v.detalles.length : 0) !== 1 ? 's' : '' }}</div>
-                    </td>
-                    <td class="text-xs dash-date-cell">{{ v.fechaVenta | date:'dd/MM HH:mm' }}</td>
-                    <td class="dash-price-cell text-right">S/. {{ v.totalVenta | number:'1.2-2' }}</td>
-                    <td>
-                      <span class="badge" [class.badge-success]="v.estado==='COMPLETADA'" [class.badge-danger]="v.estado==='ANULADA'">
-                        {{ v.estado === 'COMPLETADA' ? 'Completada' : 'Anulada' }}
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+      </header>
+      @switch (salesState()) {
+        @case ('loading') { <p class="dashboard-message" role="status">Cargando productos…</p> }
+        @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el ranking.</p> }
+        @default {
+          <ol class="dashboard-list dashboard-rank-list">
+            @for (item of topMedicamentos(); track item.nombre) {
+              <li>
+                <div>
+                  <strong>{{ item.nombre }}</strong>
+                  <span class="dashboard-meta">S/ {{ item.total | number:'1.2-2' }} vendidos</span>
+                </div>
+                <div class="dashboard-row-value">
+                  <strong>{{ item.cantidad | number:'1.0-2' }}</strong>
+                  <span class="dashboard-meta">{{ item.cantidad === 1 ? 'unidad' : 'unidades' }}</span>
+                </div>
+              </li>
+            } @empty {
+              <li class="dashboard-empty">Aún no hay productos en ventas completadas.</li>
+            }
+          </ol>
         }
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="alert-tabs" role="tablist" aria-label="Alertas de inventario">
-            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="alertTab() === 'vencer'" [class.is-active]="alertTab() === 'vencer'" (click)="alertTab.set('vencer')">
-              Por vencer
-              <span class="alert-tab-count is-warn">{{ porVencer().length }}</span>
-            </button>
-            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="alertTab() === 'stock'" [class.is-active]="alertTab() === 'stock'" (click)="alertTab.set('stock')">
-              Stock bajo
-              <span class="alert-tab-count is-danger">{{ stockBajo().length }}</span>
-            </button>
-          </div>
-          <a routerLink="/medicamentos" class="btn btn-ghost btn-sm">Gestionar →</a>
-        </div>
-
-        @if (alertTab() === 'vencer') {
-          @if (porVencer().length === 0) {
-            <div class="empty-state mini-empty">
-              <p class="mini-empty-text">
-                <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
-                Ningún medicamento vence en los próximos 60 días
-              </p>
-            </div>
-          } @else {
-            <div class="table-wrapper">
-              <table class="table">
-                <thead><tr><th>Medicamento</th><th>Vencimiento</th></tr></thead>
-                <tbody>
-                  @for (m of porVencer(); track m.id) {
-                    <tr>
-                      <td>
-                        <div class="med-name">{{ m.nombre }}</div>
-                        <div class="med-cat">{{ m.categoriaNombre }} · Stock: {{ m.stock }}</div>
-                      </td>
-                      <td>
-                        <div class="med-expiry-cell">
-                          <span class="med-expiry">{{ m.fechaVencimiento | date:'dd/MM/yyyy' }}</span>
-                          <span [class]="'badge ' + urgenciaBadge(diasParaVencer(m.fechaVencimiento))">{{ diasParaVencer(m.fechaVencimiento) }}d</span>
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        } @else {
-          @if (stockBajo().length === 0) {
-            <div class="empty-state mini-empty">
-              <p class="mini-empty-text">
-                <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
-                Todos los medicamentos tienen stock suficiente
-              </p>
-            </div>
-          } @else {
-            <div class="table-wrapper">
-              <table class="table">
-                <thead><tr><th>Medicamento</th><th>Nivel de stock</th></tr></thead>
-                <tbody>
-                  @for (m of stockBajo(); track m.id) {
-                    <tr>
-                      <td>
-                        <div class="med-name">{{ m.nombre }}</div>
-                        <div class="med-cat">{{ m.categoriaNombre }}</div>
-                      </td>
-                      <td>
-                        <div class="stock-bar-wrap">
-                          <div class="stock-bar"><div class="stock-bar-fill {{ stockClass(m) }}" [style.width]="stockPct(m)+'%'"></div></div>
-                          <span class="badge badge-danger">{{ m.stock }}</span>
-                        </div>
-                        <div class="med-min">Mínimo: {{ m.stockMinimo }}</div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        }
-      </div>
+      }
     </section>
-  }
+  </div>
 </div>

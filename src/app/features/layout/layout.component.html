@@ -1,108 +1,112 @@
 <div class="app-shell" [class.is-collapsed]="collapsed()">
+  <a class="shell-skip" href="#contenido-principal">Ir al contenido</a>
 
-  <!-- ══ SIDEBAR (desktop) ══ -->
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="Menú lateral">
     <div class="sidebar-brand">
-      <a routerLink="/dashboard" class="brand-link">
-        <div class="brand-icon">+</div>
-        @if (!collapsed()) {
-          <div class="brand-text">
-            <span class="brand-name">SaludPlus</span>
-            <span class="brand-tag">Gestión Farmacéutica</span>
-          </div>
-        }
-      </a>
+      <ng-container [ngTemplateOutlet]="brand" [ngTemplateOutletContext]="{ compact: collapsed() }" />
     </div>
-
-    <nav class="sidebar-nav">
-      @for (group of visibleGroups(); track group.label) {
-        <div class="nav-group">
-          @if (!collapsed()) {
-            <div class="nav-group-label">{{ group.label }}</div>
-          }
-          @for (item of group.items; track item.route) {
-            <a [routerLink]="item.route" routerLinkActive="active" class="nav-item" [title]="collapsed() ? item.label : null">
-              <span class="nav-item-icon"><app-nav-icon [name]="item.icon" /></span>
-              @if (!collapsed()) { <span class="nav-item-label">{{ item.label }}</span> }
-            </a>
-          }
-        </div>
-      }
+    <nav id="desktop-navigation" class="shell-navigation" aria-label="Navegación principal">
+      <ng-container [ngTemplateOutlet]="navigation" [ngTemplateOutletContext]="{ compact: collapsed(), mobile: false }" />
     </nav>
-
-    <button class="sidebar-collapse-btn" (click)="toggleCollapsed()" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'">
-      <span class="collapse-icon" [class.is-flipped]="collapsed()"><app-nav-icon name="collapse" /></span>
-      @if (!collapsed()) { <span>Contraer menú</span> }
-    </button>
+    <div class="sidebar-footer">
+      <button type="button" class="sidebar-collapse-btn" (click)="toggleCollapsed()"
+        aria-controls="desktop-navigation" [attr.aria-expanded]="!collapsed()"
+        [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [title]="collapsed() ? 'Expandir menú' : null">
+        <span class="collapse-icon" [class.is-flipped]="collapsed()" aria-hidden="true"><app-nav-icon name="collapse" /></span>
+        @if (!collapsed()) { <span>Contraer menú</span> }
+      </button>
+    </div>
   </aside>
 
   <div class="shell-main">
-
-    <!-- ══ TOPBAR ══ -->
     <header class="topbar">
-      <button class="mobile-burger" (click)="mobileMenuOpen.set(!mobileMenuOpen())" aria-label="Abrir menú">
-        @if (mobileMenuOpen()) {
-          <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>
+      <div class="topbar-location">
+        <button type="button" class="btn btn-ghost shell-icon-btn mobile-burger" (click)="mobileMenuOpen.set(true)"
+          aria-label="Abrir menú de navegación" aria-controls="mobile-navigation" [attr.aria-expanded]="mobileMenuOpen()">
+          <lucide-icon [img]="Menu" [size]="22" aria-hidden="true" />
+        </button>
+        @if (currentSection(); as section) {
+          <div class="section-location">
+            <span class="section-group">{{ section.group }}</span>
+            <lucide-icon class="section-divider" [img]="ChevronRight" [size]="14" aria-hidden="true" />
+            <span class="section-name">{{ section.label }}</span>
+          </div>
         } @else {
-          <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 5A.75.75 0 012.75 9h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 9.75zM2.75 14a.75.75 0 000 1.5h14.5a.75.75 0 000-1.5H2.75z" clip-rule="evenodd"/></svg>
+          <span class="section-name">SaludPlus</span>
         }
-      </button>
-
-      <div class="topbar-status">
-        <span class="topbar-status-dot"></span>
-        <span>Sistema operativo</span>
       </div>
 
-      <div class="topbar-spacer"></div>
-
-      <!-- Botón SSO / Estado de sesión -->
       @if (displayUser(); as user) {
-        <div class="user-pill" [title]="user.isKeycloak ? 'Sesión autenticada vía Keycloak SSO' : 'Sesión local'">
-          <div class="user-avatar">{{ user.nombreCompleto.charAt(0) || 'U' }}</div>
-          <div class="user-info">
-            <span class="user-name">{{ user.nombreCompleto }}</span>
-            <span class="user-role" [class.is-admin]="user.rol === 'ADMIN'">
-              {{ user.rol }} @if (user.isKeycloak) { (SSO) }
-            </span>
+        <div class="session-actions">
+          <div class="session-user" role="group" [attr.aria-label]="user.nombreCompleto + ', ' + roleLabel(user.rol)">
+            <span class="session-avatar" aria-hidden="true">{{ initials(user.nombreCompleto) }}</span>
+            <div class="session-info">
+              <span class="session-name" [title]="user.nombreCompleto">{{ user.nombreCompleto }}</span>
+              <span class="session-role">{{ roleLabel(user.rol) }}@if (user.isKeycloak) { · SSO }</span>
+            </div>
           </div>
+          <button type="button" class="btn btn-ghost shell-icon-btn session-logout" (click)="handleLogout()"
+            title="Cerrar sesión" aria-label="Cerrar sesión">
+            <lucide-icon [img]="LogOut" [size]="18" aria-hidden="true" />
+          </button>
         </div>
-        <button class="btn-logout" (click)="handleLogout()" title="Cerrar sesión" aria-label="Cerrar sesión">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h4a.75.75 0 000-1.5H4.5v-11h3.25a.75.75 0 000-1.5h-4zM12.53 9.25l-2.72-2.72a.75.75 0 011.06-1.06l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06l2.72-2.72H6.75a.75.75 0 010-1.5h5.78z" clip-rule="evenodd"/></svg>
-        </button>
       } @else if (keycloakEnabled) {
-        <button class="btn-sso-login" (click)="handleLoginSSO()">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"/></svg>
-          Ingresar con Keycloak SSO
+        <button type="button" class="btn btn-secondary" (click)="handleLoginSSO()">
+          <lucide-icon [img]="LogIn" [size]="18" aria-hidden="true" />
+          Ingresar con SSO
         </button>
       }
     </header>
 
-    <!-- Menú móvil -->
-    @if (mobileMenuOpen()) {
-      <nav class="mobile-nav">
-        @for (item of visibleNavFlat(); track item.route) {
-          <a [routerLink]="item.route" routerLinkActive="active"
-             class="mobile-nav-link" (click)="mobileMenuOpen.set(false)">
-            <app-nav-icon [name]="item.icon" class="nav-icon" />
-            {{ item.label }}
-          </a>
-        }
-        @if (displayUser()) {
-          <button class="mobile-logout" (click)="handleLogout()">
-            <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M3.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h4a.75.75 0 000-1.5H4.5v-11h3.25a.75.75 0 000-1.5h-4zM12.53 9.25l-2.72-2.72a.75.75 0 011.06-1.06l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06l2.72-2.72H6.75a.75.75 0 010-1.5h5.78z" clip-rule="evenodd"/></svg>
-            Cerrar sesión
-          </button>
-        } @else if (keycloakEnabled) {
-          <button class="mobile-logout" (click)="handleLoginSSO()">
-            Ingresar con Keycloak
-          </button>
-        }
-      </nav>
-    }
-
-    <!-- ══ CONTENIDO ══ -->
-    <main class="main-content">
+    <main id="contenido-principal" class="main-content" tabindex="-1" [attr.inert]="mobileMenuOpen() ? '' : null">
       <router-outlet />
     </main>
   </div>
+
+  @if (mobileMenuOpen()) {
+    <div class="mobile-overlay" (click)="closeMobile()">
+      <div class="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Menú de navegación"
+        cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
+        <header class="mobile-drawer-header">
+          <ng-container [ngTemplateOutlet]="brand" [ngTemplateOutletContext]="{ compact: false, mobile: true }" />
+          <button type="button" class="btn btn-ghost shell-icon-btn" cdkFocusInitial
+            aria-label="Cerrar menú" (click)="closeMobile()">
+            <lucide-icon [img]="X" [size]="22" aria-hidden="true" />
+          </button>
+        </header>
+        <nav class="shell-navigation" aria-label="Navegación principal">
+          <ng-container [ngTemplateOutlet]="navigation" [ngTemplateOutletContext]="{ compact: false, mobile: true }" />
+        </nav>
+      </div>
+    </div>
+  }
 </div>
+
+<ng-template #brand let-compact="compact" let-mobile="mobile">
+  <a routerLink="/dashboard" class="brand-link" aria-label="SaludPlus, inicio" (click)="mobile && closeMobile()">
+    <span class="brand-icon" aria-hidden="true"><lucide-icon [img]="Plus" [size]="24" [strokeWidth]="2.5" /></span>
+    @if (!compact) {
+      <span class="brand-text">
+        <strong>SaludPlus</strong>
+        <small>Gestión farmacéutica</small>
+      </span>
+    }
+  </a>
+</ng-template>
+
+<ng-template #navigation let-compact="compact" let-mobile="mobile">
+  @for (group of visibleGroups(); track group.label) {
+    <div class="nav-group">
+      @if (!compact) {
+        <p class="nav-group-label">{{ group.label }}</p>
+      }
+      @for (item of group.items; track item.route) {
+        <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item"
+          [attr.aria-label]="compact ? item.label : null" [title]="compact ? item.label : null" (click)="mobile && closeMobile()">
+          <app-nav-icon class="nav-item-icon" [name]="item.icon" aria-hidden="true" />
+          @if (!compact) { <span class="nav-item-label">{{ item.label }}</span> }
+        </a>
+      }
+    </div>
+  }
+</ng-template>

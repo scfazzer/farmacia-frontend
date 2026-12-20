@@ -1,21 +1,38 @@
-import { Component, OnInit, signal, computed, inject } from "@angular/core";
+import { Component, DestroyRef, OnInit, signal, computed, inject } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { RouterLink, Router } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { NgApexchartsModule, ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexPlotOptions, ApexFill, ApexGrid, ApexTooltip } from "ng-apexcharts";
+import { ArrowUpRight, LucideAngularModule, RefreshCw, Search, ShoppingCart } from "lucide-angular";
 import { toast } from "ngx-sonner";
 import { DashboardService } from "../../core/services/dashboard.service";
 import { VentaService, VentaResponse } from "../../core/services/venta.service";
 import { AuthService } from "../../core/services/auth.service";
 import { DashboardData, MedicamentoResponse } from "../../core/models/dashboard.model";
-import { NavIconComponent } from "../../shared/components/nav-icon/nav-icon.component";
-import { DonutChartComponent, DonutSegment } from "../../shared/components/donut-chart/donut-chart.component";
 
-export interface DailySalesPoint {
+type LoadState = 'loading' | 'ready' | 'error';
+type SalesPeriod = 'day' | 'week' | 'month';
+
+interface SalesPoint {
   label: string;
   fullDate: string;
   total: number;
   count: number;
+}
+
+const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const SHORT_MONTH = new Intl.DateTimeFormat('es-PE', { month: 'short' });
+const LONG_MONTH = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
+const SHORT_DATE = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit' });
+
+function periodStart(date: Date, period: SalesPeriod, offset = 0): Date {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (period === 'month') return new Date(year, month + offset, 1);
+  if (period === 'week') return new Date(year, month, day - (date.getDay() + 6) % 7 + offset * 7);
+  return new Date(year, month, day + offset);
 }
 
 export interface SalesChartOptions {
@@ -34,21 +51,40 @@ export interface SalesChartOptions {
 @Component({
   selector: "app-dashboard",
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe, DecimalPipe, NavIconComponent, DonutChartComponent, FormsModule, NgApexchartsModule],
+  imports: [CommonModule, RouterLink, DatePipe, DecimalPipe, FormsModule, NgApexchartsModule, LucideAngularModule],
   templateUrl: "./dashboard.component.html",
   styleUrls: ["./dashboard.component.css"]
 })
 export class DashboardComponent implements OnInit {
   private readonly ventaSvc = inject(VentaService, { optional: true });
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly ArrowUpRight = ArrowUpRight;
+  readonly RefreshCw = RefreshCw;
+  readonly Search = Search;
+  readonly ShoppingCart = ShoppingCart;
+  readonly salesPeriods: readonly { key: SalesPeriod; label: string; size: number; description: string }[] = [
+    { key: 'day', label: 'Días', size: 7, description: 'Últimos 7 días' },
+    { key: 'week', label: 'Semanas', size: 8, description: 'Últimas 8 semanas · de lunes a domingo' },
+    { key: 'month', label: 'Meses', size: 12, description: 'Últimos 12 meses' },
+  ];
+  readonly salesPeriod = signal<SalesPeriod>('day');
+  readonly salesPeriodDescription = computed(() =>
+    this.salesPeriods.find(period => period.key === this.salesPeriod())!.description
+  );
 
   data           = signal<DashboardData | null>(null);
   stockBajo      = signal<MedicamentoResponse[]>([]);
   porVencer      = signal<MedicamentoResponse[]>([]);
   ventas         = signal<VentaResponse[]>([]);
-  alertTab       = signal<'vencer' | 'stock'>('vencer');
-  insightTab     = signal<'inventario' | 'top'>('inventario');
+  alertTab       = signal<'vencer' | 'stock'>('stock');
   loading        = signal(true);
+  readonly salesState = signal<LoadState>('loading');
+  readonly stockState = signal<LoadState>('loading');
+  readonly expiryState = signal<LoadState>('loading');
+  readonly refreshing = computed(() =>
+    this.loading() || [this.salesState(), this.stockState(), this.expiryState()].includes('loading')
+  );
   error          = signal("");
   today          = new Date();
   busquedaHeader = "";
@@ -69,32 +105,48 @@ export class DashboardComponent implements OnInit {
 
   cargar(manual = false): void {
     this.loading.set(true);
+    this.stockState.set('loading');
+    this.expiryState.set('loading');
+    this.salesState.set(this.ventaSvc ? 'loading' : 'error');
     this.error.set("");
-    this.dashSvc.getResumen().subscribe({
+    this.today = new Date();
+    this.dashSvc.getResumen().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         this.data.set(r);
         this.loading.set(false);
-        if (manual) toast.success("Dashboard actualizado");
+        if (manual) toast.success("Indicadores actualizados");
       },
       error: () => {
-        this.error.set("No se pudo cargar el dashboard.");
+        this.error.set(this.data()
+          ? "No se pudo cargar el resumen. Se muestran los últimos indicadores disponibles."
+          : "No se pudo cargar el resumen.");
         this.loading.set(false);
         toast.error("Error al actualizar el dashboard");
       }
     });
-    this.dashSvc.getStockBajo().subscribe({
+    this.dashSvc.getStockBajo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: l => {
         this.stockBajo.set(l.slice(0, 6));
-        if (l.length > 0 && this.porVencer().length === 0) {
-          this.alertTab.set('stock');
-        }
-      }
+        this.stockState.set('ready');
+      },
+      error: () => this.stockState.set('error')
     });
-    this.dashSvc.getPorVencer(60).subscribe({
-      next: l => this.porVencer.set(l.slice(0, 6))
+    this.dashSvc.getPorVencer(60).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: l => {
+        const ordered = [...l].sort((a, b) =>
+          (a.fechaVencimiento ?? '').localeCompare(b.fechaVencimiento ?? '')
+        );
+        this.porVencer.set(ordered.slice(0, 6));
+        this.expiryState.set('ready');
+      },
+      error: () => this.expiryState.set('error')
     });
-    this.ventaSvc?.listar().subscribe({
-      next: v => this.ventas.set(v)
+    this.ventaSvc?.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: v => {
+        this.ventas.set(v);
+        this.salesState.set('ready');
+      },
+      error: () => this.salesState.set('error')
     });
   }
 
@@ -104,69 +156,66 @@ export class DashboardComponent implements OnInit {
       .slice(0, 6)
   );
 
-  ventasUltimos7Dias = computed<DailySalesPoint[]>(() => {
-    const completadas = this.ventas().filter(v => v.estado === 'COMPLETADA');
-    const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-    const points: DailySalesPoint[] = [];
+  readonly salesPoints = computed<SalesPoint[]>(() => {
+    const period = this.salesPeriods.find(option => option.key === this.salesPeriod())!;
+    const today = new Date();
+    const tomorrow = periodStart(today, 'day', 1);
+    const buckets = new Map<number, SalesPoint>();
 
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - i);
+    for (let offset = 1 - period.size; offset <= 0; offset++) {
+      const start = periodStart(today, period.key, offset);
+      const shortDate = `${start.getDate().toString().padStart(2, '0')}/${(start.getMonth() + 1).toString().padStart(2, '0')}`;
+      let label = offset === 0 ? 'Hoy' : WEEKDAYS[start.getDay()];
+      let fullDate = shortDate;
 
-      const y = d.getFullYear();
-      const m = d.getMonth();
-      const day = d.getDate();
+      if (period.key === 'week') {
+        const sunday = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+        label = SHORT_DATE.format(start);
+        fullDate = `${label} – ${SHORT_DATE.format(sunday)}`;
+      } else if (period.key === 'month') {
+        label = SHORT_MONTH.format(start);
+        fullDate = LONG_MONTH.format(start);
+      }
 
-      const delDia = completadas.filter(v => {
-        const vd = new Date(v.fechaVenta);
-        return vd.getFullYear() === y && vd.getMonth() === m && vd.getDate() === day;
-      });
-
-      const total = delDia.reduce((acc, cur) => acc + cur.totalVenta, 0);
-      points.push({
-        label: i === 0 ? 'Hoy' : diasSemana[d.getDay()],
-        fullDate: `${day.toString().padStart(2, '0')}/${(m + 1).toString().padStart(2, '0')}`,
-        total: Number(total.toFixed(2)),
-        count: delDia.length
-      });
+      buckets.set(start.getTime(), { label, fullDate, total: 0, count: 0 });
     }
-    return points;
+
+    for (const sale of this.ventas()) {
+      if (sale.estado !== 'COMPLETADA') continue;
+      const date = new Date(sale.fechaVenta);
+      if (date >= tomorrow) continue;
+      const bucket = buckets.get(periodStart(date, period.key).getTime());
+      if (!bucket) continue;
+      bucket.total += sale.totalVenta;
+      bucket.count++;
+    }
+
+    return Array.from(buckets.values(), point => ({ ...point, total: Number(point.total.toFixed(2)) }));
   });
 
+  readonly hasPeriodSales = computed(() => this.salesPoints().some(point => point.count > 0));
+
   salesChartOptions = computed<SalesChartOptions>(() => {
-    const pts = this.ventasUltimos7Dias();
+    const pts = this.salesPoints();
     return {
       series: [{ name: 'Ingresos', data: pts.map(p => p.total) }],
       chart: {
         type: 'bar',
-        height: 215,
+        height: 220,
         toolbar: { show: false },
         fontFamily: 'Inter, sans-serif',
-        animations: { enabled: true, speed: 450 }
+        animations: { enabled: false }
       },
       colors: ['#059669'],
       plotOptions: {
         bar: {
-          borderRadius: 8,
+          borderRadius: 4,
           borderRadiusApplication: 'end',
           columnWidth: '46%',
           distributed: false
         }
       },
-      fill: {
-        type: 'gradient',
-        gradient: {
-          shade: 'light',
-          type: 'vertical',
-          shadeIntensity: 0.2,
-          gradientToColors: ['#34d399'],
-          inverseColors: false,
-          opacityFrom: 1,
-          opacityTo: 0.88,
-          stops: [0, 100]
-        }
-      },
+      fill: { type: 'solid', opacity: 1 },
       dataLabels: { enabled: false },
       grid: {
         borderColor: 'rgba(6, 78, 59, 0.08)',
@@ -176,7 +225,7 @@ export class DashboardComponent implements OnInit {
         padding: { top: 0, right: 8, bottom: 0, left: 8 }
       },
       xaxis: {
-        categories: pts.map(p => `${p.label} (${p.fullDate})`),
+        categories: pts.map(p => p.label),
         axisBorder: { show: false },
         axisTicks: { show: false },
         labels: {
@@ -184,6 +233,7 @@ export class DashboardComponent implements OnInit {
         }
       },
       yaxis: {
+        tickAmount: 4,
         labels: {
           style: { colors: '#8ea198', fontSize: '11px' },
           formatter: (val: number) => `S/. ${val.toFixed(0)}`
@@ -191,6 +241,7 @@ export class DashboardComponent implements OnInit {
       },
       tooltip: {
         theme: 'dark',
+        x: { formatter: (_value, options) => pts[options.dataPointIndex]?.fullDate ?? '' },
         y: {
           formatter: (val: number, opts: { dataPointIndex: number }) => {
             const pt = pts[opts.dataPointIndex];
@@ -218,89 +269,6 @@ export class DashboardComponent implements OnInit {
       .slice(0, 5);
   });
 
-  topMedicamentosChartOptions = computed<SalesChartOptions>(() => {
-    const top = this.topMedicamentos();
-    return {
-      series: [{ name: 'Unidades vendidas', data: top.map(t => t.cantidad) }],
-      chart: {
-        type: 'bar',
-        height: 220,
-        toolbar: { show: false },
-        fontFamily: 'Inter, sans-serif',
-        animations: { enabled: true, speed: 450 }
-      },
-      colors: ['#047857'],
-      plotOptions: {
-        bar: {
-          horizontal: true,
-          borderRadius: 6,
-          borderRadiusApplication: 'end',
-          barHeight: '56%'
-        }
-      },
-      fill: {
-        type: 'gradient',
-        gradient: {
-          shade: 'light',
-          type: 'horizontal',
-          shadeIntensity: 0.15,
-          gradientToColors: ['#34d399'],
-          inverseColors: false,
-          opacityFrom: 1,
-          opacityTo: 0.9,
-          stops: [0, 100]
-        }
-      },
-      dataLabels: {
-        enabled: true,
-        style: { fontSize: '11px', fontWeight: 700, colors: ['#ffffff'] },
-        formatter: (val: number | string) => `${val} u.`
-      },
-      grid: {
-        borderColor: 'rgba(6, 78, 59, 0.08)',
-        strokeDashArray: 4,
-        xaxis: { lines: { show: true } },
-        yaxis: { lines: { show: false } },
-        padding: { top: 0, right: 16, bottom: 0, left: 4 }
-      },
-      xaxis: {
-        categories: top.map(t => t.nombre),
-        axisBorder: { show: false },
-        axisTicks: { show: false },
-        labels: {
-          style: { colors: '#5f736a', fontSize: '11px' }
-        }
-      },
-      yaxis: {
-        labels: {
-          style: { colors: '#31413a', fontSize: '11px', fontWeight: 600 },
-          maxWidth: 180
-        }
-      },
-      tooltip: {
-        theme: 'dark',
-        y: {
-          formatter: (val: number, opts: { dataPointIndex: number }) => {
-            const item = top[opts.dataPointIndex];
-            return `${val} unidad(es) · S/. ${(item?.total ?? 0).toFixed(2)}`;
-          }
-        }
-      }
-    };
-  });
-
-  inventarioSegments = computed<DonutSegment[]>(() => {
-    const d = this.data();
-    if (!d) return [];
-    const enAlerta = Math.min(d.totalMedicamentos, d.medicamentosStockBajo + d.medicamentosProximosAVencer);
-    const saludable = Math.max(0, d.totalMedicamentos - enAlerta);
-    return [
-      { label: 'Saludable', value: saludable, colorVar: 'var(--accent)' },
-      { label: 'Por vencer', value: d.medicamentosProximosAVencer, colorVar: 'var(--warning)' },
-      { label: 'Stock crítico', value: d.medicamentosStockBajo, colorVar: 'var(--danger)' },
-    ];
-  });
-
   proyeccionMensual = computed<number>(() => {
     const d = this.data();
     if (!d) return 0;
@@ -311,23 +279,10 @@ export class DashboardComponent implements OnInit {
     return (d.totalVentasMes / diaDelMes) * diasEnMes;
   });
 
-  progresoMesPct = computed<number>(() => {
-    const hoy = new Date();
-    const diasEnMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
-    return Math.round((hoy.getDate() / diasEnMes) * 100);
-  });
-
   diasParaVencer(fecha: string): number {
     return Math.ceil((new Date(fecha).getTime() - Date.now()) / 86400000);
   }
   urgenciaBadge(dias: number): string {
     if (dias <= 7) return "badge-danger"; if (dias <= 30) return "badge-warning"; return "badge-info";
-  }
-  stockPct(med: MedicamentoResponse): number {
-    if (!med.stockMinimo) return 100;
-    return Math.min(100, Math.round((med.stock / (med.stockMinimo * 4)) * 100));
-  }
-  stockClass(med: MedicamentoResponse): string {
-    const p = this.stockPct(med); return p <= 25 ? 'danger' : p <= 50 ? 'warn' : 'ok';
   }
 }
