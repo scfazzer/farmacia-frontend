@@ -54,6 +54,40 @@ describe('VentasComponent', () => {
     expect(component.filtered().length).toBe(0);
   });
 
+  it('paginates the matching sales and resets the page when selecting a period', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 9, 12));
+    try {
+      component.items.set([
+        ...Array.from({ length: 11 }, (_, index) => ({ ...VENTA, id: index + 1, fechaVenta: '2026-12-09T09:00:00' })),
+        { ...VENTA, id: 20, fechaVenta: '2026-12-07T00:00:00', estado: 'ANULADA' },
+        { ...VENTA, id: 21, fechaVenta: '2026-12-06T23:59:59' },
+        { ...VENTA, id: 22, fechaVenta: '2026-11-30T23:59:59' },
+      ]);
+      component.filter();
+      expect(component.ventasVisibles()).toHaveLength(10);
+      component.irPagina(1);
+      expect(component.ventasVisibles()).toHaveLength(4);
+
+      component.cambiarPeriodo('semana');
+      expect(component.pagina()).toBe(0);
+      expect(component.filtered()).toHaveLength(12);
+      expect(component.resumenVentas()).toEqual({ importe: 110, cantidad: 11, promedio: 10 });
+      component.irPagina(1);
+      expect(component.resumenVentas().cantidad).toBe(11);
+      component.setEstadoFiltro('ANULADA');
+      expect(component.resumenVentas()).toEqual({ importe: 0, cantidad: 0, promedio: null });
+      component.setEstadoFiltro('');
+      component.cambiarPeriodo('hoy');
+      expect(component.filtered()).toHaveLength(11);
+      component.cambiarPeriodo('mes');
+      expect(component.filtered()).toHaveLength(13);
+      component.limpiarFiltros();
+      expect(component.filtered()).toHaveLength(14);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('should create venta, manage detalles, compute total and anular', () => {
     component.openCreate();
     expect(component.detallesArray.length).toBe(1);

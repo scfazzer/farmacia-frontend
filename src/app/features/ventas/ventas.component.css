@@ -91,14 +91,9 @@
   letter-spacing: -.025em;
 }
 
-.sales-history-total {
-  color: var(--accent-deep);
-  font-variant-numeric: tabular-nums;
-}
-
 .sales-controls {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   gap: 8px 12px;
 }
 
@@ -203,6 +198,10 @@
   display: none;
 }
 
+.sales-pagination .pagination-btns {
+  flex-wrap: wrap;
+}
+
 .sales-feedback {
   display: grid;
   justify-items: center;
@@ -271,7 +270,8 @@
 
 @container (max-width: 380px) {
   .sales-history-header,
-  .sales-table tbody tr {
+  .sales-table tbody tr,
+  .sales-pagination {
     padding-inline: 16px;
   }
 

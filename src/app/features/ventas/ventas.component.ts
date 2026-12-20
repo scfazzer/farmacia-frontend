@@ -15,6 +15,7 @@ import { MedicamentoComboboxComponent } from '../../shared/components/medicament
 import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
 
 export type VentaSortKey = 'id' | 'fechaVenta' | 'totalVenta';
+type PeriodoVentas = '' | 'hoy' | 'semana' | 'mes';
 
 @Component({
   selector: 'app-ventas',
@@ -33,6 +34,18 @@ export class VentasComponent implements OnInit {
   readonly X = X;
   items    = signal<VentaResponse[]>([]);
   filtered = signal<VentaResponse[]>([]);
+  readonly ventasPorPagina = 10;
+  readonly pagina = signal(0);
+  readonly totalPaginas = computed(() => Math.ceil(this.filtered().length / this.ventasPorPagina));
+  readonly paginasVisibles = computed(() => {
+    const cantidad = Math.min(this.totalPaginas(), 5);
+    const inicio = Math.max(0, Math.min(this.pagina() - 2, this.totalPaginas() - cantidad));
+    return Array.from({ length: cantidad }, (_, indice) => inicio + indice);
+  });
+  readonly ventasVisibles = computed(() => {
+    const inicio = this.pagina() * this.ventasPorPagina;
+    return this.filtered().slice(inicio, inicio + this.ventasPorPagina);
+  });
   medicamentos = signal<MedicamentoResponse[]>([]);
   clientes = signal<ClienteResponse[]>([]);
   loading  = signal(true); saving = signal(false);
@@ -45,7 +58,14 @@ export class VentasComponent implements OnInit {
   ventaDetalle = signal<VentaResponse|null>(null);
   error = signal('');
   searchQ = signal(''); filterEstado = signal('');
-  readonly hasFilters = computed(() => !!(this.searchQ().trim() || this.filterEstado()));
+  readonly periodoVentas = signal<PeriodoVentas>('');
+  readonly etiquetaPeriodoVentas = computed(() => ({
+    '': 'Todo el historial',
+    hoy: 'Hoy',
+    semana: 'Esta semana',
+    mes: 'Este mes',
+  })[this.periodoVentas()]);
+  readonly hasFilters = computed(() => !!(this.searchQ().trim() || this.filterEstado() || this.periodoVentas()));
   sortKey = signal<VentaSortKey>('id');
   sortDir = signal<'asc' | 'desc'>('desc');
   montoRecibido = signal<number | null>(null);
@@ -94,7 +114,7 @@ export class VentasComponent implements OnInit {
     });
   }
 
-  filter(): void {
+  filter(reiniciarPagina = false): void {
     let r = this.items();
     const query = this.searchQ().trim().toLocaleLowerCase('es-PE');
     if (query) {
@@ -106,6 +126,18 @@ export class VentasComponent implements OnInit {
       );
     }
     if (this.filterEstado()) r = r.filter(v => v.estado === this.filterEstado());
+    const periodo = this.periodoVentas();
+    if (periodo) {
+      const hoy = new Date();
+      const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      const fin = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+      if (periodo === 'semana') inicio.setDate(inicio.getDate() - (hoy.getDay() + 6) % 7);
+      if (periodo === 'mes') inicio.setDate(1);
+      r = r.filter(venta => {
+        const fecha = new Date(venta.fechaVenta);
+        return fecha >= inicio && fecha < fin;
+      });
+    }
 
     const key = this.sortKey();
     const dir = this.sortDir() === 'asc' ? 1 : -1;
@@ -115,6 +147,11 @@ export class VentasComponent implements OnInit {
       return (new Date(a.fechaVenta).getTime() - new Date(b.fechaVenta).getTime()) * dir;
     });
     this.filtered.set(r);
+    this.irPagina(reiniciarPagina ? 0 : this.pagina());
+  }
+
+  irPagina(pagina: number): void {
+    this.pagina.set(Math.max(0, Math.min(pagina, this.totalPaginas() - 1)));
   }
 
   toggleSort(key: VentaSortKey): void {
@@ -124,7 +161,7 @@ export class VentasComponent implements OnInit {
       this.sortKey.set(key);
       this.sortDir.set('desc');
     }
-    this.filter();
+    this.filter(true);
   }
 
   changeSort(value: string): void {
@@ -132,17 +169,29 @@ export class VentasComponent implements OnInit {
     if (key !== 'id' && key !== 'fechaVenta' && key !== 'totalVenta') return;
     this.sortKey.set(key);
     this.sortDir.set(direction === 'asc' ? 'asc' : 'desc');
-    this.filter();
+    this.filter(true);
   }
 
   imprimirTicket(): void {
     window.print();
   }
 
-  onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(); }
+  onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(true); }
   onFilterEstado(e: Event): void { this.setEstadoFiltro((e.target as HTMLSelectElement).value); }
-  setEstadoFiltro(estado: string): void { this.filterEstado.set(estado); this.filter(); }
-  limpiarFiltros(): void { this.searchQ.set(''); this.filterEstado.set(''); this.filter(); }
+  setEstadoFiltro(estado: string): void { this.filterEstado.set(estado); this.filter(true); }
+
+  cambiarPeriodo(periodo: string): void {
+    if (periodo !== '' && periodo !== 'hoy' && periodo !== 'semana' && periodo !== 'mes') return;
+    this.periodoVentas.set(periodo);
+    this.filter(true);
+  }
+
+  limpiarFiltros(): void {
+    this.searchQ.set('');
+    this.filterEstado.set('');
+    this.periodoVentas.set('');
+    this.filter(true);
+  }
 
   openCreate(): void {
     this.detallesArray.clear();
@@ -419,13 +468,15 @@ export class VentasComponent implements OnInit {
     return `${texto.trim()} CON ${centavos}/100 SOLES`;
   }
 
-  ventasHoy(): number { const h = new Date().toDateString(); return this.items().filter(v => new Date(v.fechaVenta).toDateString() === h && v.estado === 'COMPLETADA').length; }
-  totalHoy(): number { const h = new Date().toDateString(); return this.items().filter(v => new Date(v.fechaVenta).toDateString() === h && v.estado === 'COMPLETADA').reduce((s,v) => s + v.totalVenta, 0); }
   ventasCompletadas(): number { return this.items().filter(v => v.estado === 'COMPLETADA').length; }
   ventasAnuladas(): number { return this.items().filter(v => v.estado === 'ANULADA').length; }
-  totalFiltrado(): number { return this.filtered().filter(v => v.estado === 'COMPLETADA').reduce((s, v) => s + v.totalVenta, 0); }
-  ticketPromedioHoy(): number {
-    const count = this.ventasHoy();
-    return count > 0 ? this.totalHoy() / count : 0;
-  }
+  readonly resumenVentas = computed(() => {
+    const completadas = this.filtered().filter(venta => venta.estado === 'COMPLETADA');
+    const importe = completadas.reduce((total, venta) => total + venta.totalVenta, 0);
+    return {
+      importe,
+      cantidad: completadas.length,
+      promedio: completadas.length ? importe / completadas.length : null,
+    };
+  });
 }

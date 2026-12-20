@@ -12,20 +12,22 @@
   </header>
 
   @if (!loading() && !loadError()) {
-    <dl class="card sales-summary" aria-label="Resumen de ventas de hoy">
-      <div class="sales-summary-main">
-        <dt>Total de ventas completadas hoy</dt>
-        <dd>S/ {{ totalHoy() | number:'1.2-2' }}</dd>
-      </div>
-      <div>
-        <dt>Ventas completadas hoy</dt>
-        <dd>{{ ventasHoy() }}</dd>
-      </div>
-      <div>
-        <dt>Venta promedio hoy</dt>
-        <dd>S/ {{ ticketPromedioHoy() | number:'1.2-2' }}</dd>
-      </div>
-    </dl>
+    @if (resumenVentas(); as resumen) {
+      <dl class="card sales-summary" aria-label="Resumen de las ventas filtradas">
+        <div class="sales-summary-main">
+          <dt>Importe de ventas completadas <span>· {{ etiquetaPeriodoVentas() }}</span></dt>
+          <dd>S/ {{ resumen.importe | number:'1.2-2' }}</dd>
+        </div>
+        <div>
+          <dt>Ventas completadas</dt>
+          <dd>{{ resumen.cantidad | number }}</dd>
+        </div>
+        <div>
+          <dt>Importe promedio por venta</dt>
+          <dd>{{ resumen.promedio === null ? '—' : 'S/ ' + (resumen.promedio | number:'1.2-2') }}</dd>
+        </div>
+      </dl>
+    }
   }
 
   <section class="card sales-history" aria-labelledby="sales-history-title">
@@ -34,12 +36,11 @@
         <div>
           <h2 id="sales-history-title">Historial de ventas</h2>
           @if (!loading() && !loadError()) {
-            <p class="sales-meta" role="status">{{ filtered().length }} {{ filtered().length === 1 ? 'venta' : 'ventas' }}{{ hasFilters() ? ' de ' + items().length : '' }}</p>
+            <p class="sales-meta" role="status">
+              {{ filtered().length }} {{ filtered().length === 1 ? 'venta' : 'ventas' }}{{ hasFilters() ? ' con los filtros aplicados' : '' }}
+            </p>
           }
         </div>
-        @if (!loading() && !loadError() && filtered().length && filterEstado() !== 'ANULADA') {
-          <p class="sales-history-total"><span class="sales-meta">Total completado en resultados</span><strong>S/ {{ totalFiltrado() | number:'1.2-2' }}</strong></p>
-        }
       </div>
       <div class="sales-controls">
         <div class="sales-search">
@@ -49,6 +50,15 @@
             <input id="ventas-search" #historySearch class="form-control" type="text" autocomplete="off"
               [value]="searchQ()" placeholder="N.º de venta, cliente o DNI" (input)="onSearch($event)">
           </div>
+        </div>
+        <div>
+          <label for="ventas-periodo">Periodo</label>
+          <select id="ventas-periodo" #periodo class="form-control" [value]="periodoVentas()" (change)="cambiarPeriodo(periodo.value)">
+            <option value="">Todo el historial</option>
+            <option value="hoy">Hoy</option>
+            <option value="semana">Esta semana</option>
+            <option value="mes">Este mes</option>
+          </select>
         </div>
         <div>
           <label for="ventas-estado">Estado</label>
@@ -92,7 +102,7 @@
         <div class="empty-icon"><app-nav-icon name="cart" aria-hidden="true" /></div>
         @if (hasFilters()) {
           <p class="empty-title">No encontramos ventas</p>
-          <p>Prueba con otro número, cliente o DNI.</p>
+          <p>Cambia el periodo, el estado o el texto de búsqueda.</p>
         } @else {
           <p class="empty-title">Aún no hay ventas registradas</p>
           <button type="button" class="btn btn-primary" (click)="openCreate()">Registrar venta</button>
@@ -111,7 +121,7 @@
           </tr>
         </thead>
         <tbody role="rowgroup">
-          @for (v of filtered(); track v.id) {
+          @for (v of ventasVisibles(); track v.id) {
             <tr role="row">
               <td class="sale-ticket">
                 <div class="sale-identity">
@@ -161,6 +171,20 @@
           }
         </tbody>
       </table>
+      @if (totalPaginas() > 1) {
+        <nav class="pagination sales-pagination" aria-label="Páginas del historial de ventas">
+          <span class="pagination-info" role="status">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+          <div class="pagination-btns">
+            <button type="button" class="page-btn" aria-label="Página anterior" (click)="irPagina(pagina() - 1)" [disabled]="pagina() === 0">‹</button>
+            @for (p of paginasVisibles(); track p) {
+              <button type="button" class="page-btn" [class.active]="p === pagina()" [attr.aria-current]="p === pagina() ? 'page' : null"
+                [attr.aria-label]="'Página ' + (p + 1)" (click)="irPagina(p)">{{ p + 1 }}</button>
+            }
+            <button type="button" class="page-btn" aria-label="Página siguiente" (click)="irPagina(pagina() + 1)"
+              [disabled]="pagina() + 1 >= totalPaginas()">›</button>
+          </div>
+        </nav>
+      }
     }
   </section>
 </div>
