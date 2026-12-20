@@ -111,10 +111,16 @@ describe('DashboardComponent', () => {
     const notification = jest.spyOn(toast, 'success').mockImplementation(() => 1);
     const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const medication = { id: 1, nombre: 'Paracetamol' };
-    dashMock.getStockBajo.mockReturnValue(of(Array.from({ length: 7 }, () => medication)));
+    dashMock.getStockBajo.mockReturnValue(of(Array.from({ length: 7 }, (_, i) => ({ ...medication, id: i + 1, stock: i }))));
 
     component.cargar(true);
-    expect(component.stockBajo()).toHaveLength(6);
+    expect(component.stockBajo()).toHaveLength(7);
+    expect(component.alertasVisibles()).toHaveLength(5);
+    component.alertPage.set(1);
+    expect(component.alertasVisibles().map(item => item.id)).toEqual([6, 7]);
+    component.seleccionarAlerta('vencer');
+    expect(component.alertPage()).toBe(0);
+    component.seleccionarAlerta('stock');
     expect(component.alertTab()).toBe('stock');
     expect(notification).toHaveBeenCalledWith('Indicadores actualizados');
     component.irABuscarMedicamento();
@@ -166,6 +172,10 @@ describe('DashboardComponent', () => {
       { id: 1, nombre: 'Paracetamol', cantidad: 4, total: 20, imagenUrl: 'https://example.com/foto.webp' },
       { id: 2, nombre: 'Ibuprofeno', cantidad: 2, total: 10 },
     ]);
+    const dona = component.rankingDona();
+    expect(dona.total).toBe(6);
+    expect(dona.segmentos.map(item => item.proporcion)).toEqual([4 / 6, 2 / 6]);
+    expect(component.resumenVentasRecientes()).toEqual({ operaciones: 2, completadas: 1, anuladas: 1, importe: 30 });
   });
 
   it('keeps indicators and expiration alerts available when stock alerts fail', () => {

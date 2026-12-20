@@ -79,6 +79,14 @@ export class DashboardComponent implements OnInit {
   porVencer      = signal<MedicamentoResponse[]>([]);
   ventas         = signal<VentaResponse[]>([]);
   alertTab       = signal<'vencer' | 'stock'>('stock');
+  private readonly alertPageSize = 5;
+  readonly alertPage = signal(0);
+  readonly alertasActivas = computed(() => this.alertTab() === 'stock' ? this.stockBajo() : this.porVencer());
+  readonly alertasVisibles = computed(() => {
+    const inicio = this.alertPage() * this.alertPageSize;
+    return this.alertasActivas().slice(inicio, inicio + this.alertPageSize);
+  });
+  readonly alertPages = computed(() => Math.ceil(this.alertasActivas().length / this.alertPageSize));
   loading        = signal(true);
   readonly salesState = signal<LoadState>('loading');
   readonly stockState = signal<LoadState>('loading');
@@ -94,6 +102,12 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void { this.cargar(); }
 
+  seleccionarAlerta(tipo: 'vencer' | 'stock'): void {
+    if (tipo === this.alertTab()) return;
+    this.alertPage.set(0);
+    this.alertTab.set(tipo);
+  }
+
   irABuscarMedicamento(): void {
     const q = this.busquedaHeader.trim();
     const nav = q
@@ -105,6 +119,7 @@ export class DashboardComponent implements OnInit {
   }
 
   cargar(manual = false): void {
+    this.alertPage.set(0);
     this.loading.set(true);
     this.stockState.set('loading');
     this.expiryState.set('loading');
@@ -127,7 +142,7 @@ export class DashboardComponent implements OnInit {
     });
     this.dashSvc.getStockBajo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: l => {
-        this.stockBajo.set(l.slice(0, 6));
+        this.stockBajo.set([...l].sort((a, b) => a.stock - b.stock));
         this.stockState.set('ready');
       },
       error: () => this.stockState.set('error')
@@ -137,7 +152,7 @@ export class DashboardComponent implements OnInit {
         const ordered = [...l].sort((a, b) =>
           (a.fechaVencimiento ?? '').localeCompare(b.fechaVencimiento ?? '')
         );
-        this.porVencer.set(ordered.slice(0, 6));
+        this.porVencer.set(ordered);
         this.expiryState.set('ready');
       },
       error: () => this.expiryState.set('error')
@@ -156,6 +171,17 @@ export class DashboardComponent implements OnInit {
       .sort((a, b) => new Date(b.fechaVenta).getTime() - new Date(a.fechaVenta).getTime())
       .slice(0, 6)
   );
+
+  readonly resumenVentasRecientes = computed(() => {
+    const ventas = this.ultimasVentas();
+    const completadas = ventas.filter(venta => venta.estado === 'COMPLETADA');
+    return {
+      operaciones: ventas.length,
+      completadas: completadas.length,
+      anuladas: ventas.filter(venta => venta.estado === 'ANULADA').length,
+      importe: completadas.reduce((total, venta) => total + venta.totalVenta, 0),
+    };
+  });
 
   readonly salesPoints = computed<SalesPoint[]>(() => {
     const period = this.salesPeriods.find(option => option.key === this.salesPeriod())!;
@@ -269,6 +295,26 @@ export class DashboardComponent implements OnInit {
     return Array.from(map.values())
       .sort((a, b) => b.cantidad - a.cantidad)
       .slice(0, 5);
+  });
+
+  rankingDona = computed(() => {
+    const colores = ['#087252', '#2459a2', '#995000', '#76439b', '#a63c59'];
+    const ranking = this.topMedicamentos();
+    const total = ranking.reduce((suma, item) => suma + item.cantidad, 0);
+    let acumulado = 0;
+    const segmentos = ranking.map((item, indice) => {
+      const inicio = total > 0 ? acumulado / total * 100 : 0;
+      acumulado += item.cantidad;
+      const fin = total > 0 ? acumulado / total * 100 : 0;
+      return {
+        ...item,
+        color: colores[indice],
+        proporcion: total > 0 ? item.cantidad / total : 0,
+        tramo: `${colores[indice]} ${inicio}% ${fin}%`,
+      };
+    });
+
+    return { total, segmentos, fondo: `conic-gradient(${segmentos.map(item => item.tramo).join(', ')})` };
   });
 
   proyeccionMensual = computed<number>(() => {

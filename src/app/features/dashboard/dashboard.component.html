@@ -71,16 +71,16 @@
         <a class="btn btn-ghost dashboard-link" routerLink="/medicamentos">Inventario <lucide-icon [img]="ArrowUpRight" [size]="16" aria-hidden="true" /></a>
       </header>
       <div class="dashboard-switch" role="group" aria-label="Tipo de alerta">
-        <button type="button" [class.is-active]="alertTab() === 'stock'" [attr.aria-pressed]="alertTab() === 'stock'" (click)="alertTab.set('stock')">
+        <button type="button" [class.is-active]="alertTab() === 'stock'" [attr.aria-pressed]="alertTab() === 'stock'" (click)="seleccionarAlerta('stock')">
           Stock bajo
-          @if (data(); as summary) {
-            <span class="dashboard-count is-low">{{ summary.medicamentosStockBajo }}</span>
+          @if (stockState() === 'ready') {
+            <span class="dashboard-count is-low">{{ stockBajo().length }}</span>
           }
         </button>
-        <button type="button" [class.is-active]="alertTab() === 'vencer'" [attr.aria-pressed]="alertTab() === 'vencer'" (click)="alertTab.set('vencer')">
+        <button type="button" [class.is-active]="alertTab() === 'vencer'" [attr.aria-pressed]="alertTab() === 'vencer'" (click)="seleccionarAlerta('vencer')">
           Por vencer
-          @if (data(); as summary) {
-            <span class="dashboard-count is-expiring">{{ summary.medicamentosProximosAVencer }}</span>
+          @if (expiryState() === 'ready') {
+            <span class="dashboard-count is-expiring">{{ porVencer().length }}</span>
           }
         </button>
       </div>
@@ -90,7 +90,7 @@
           @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el stock bajo.</p> }
           @default {
             <ul class="dashboard-list">
-              @for (m of stockBajo(); track m.id) {
+              @for (m of alertasVisibles(); track m.id) {
                 <li>
                   <div class="medicamento-identidad">
                     <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
@@ -116,7 +116,7 @@
           @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar los vencimientos.</p> }
           @default {
             <ul class="dashboard-list">
-              @for (m of porVencer(); track m.id) {
+              @for (m of alertasVisibles(); track m.id) {
                 <li>
                   <div class="medicamento-identidad">
                     <app-medicamento-miniatura [imagenUrl]="m.imagenUrl" />
@@ -138,6 +138,15 @@
             </ul>
           }
         }
+      }
+      @if ((alertTab() === 'stock' ? stockState() : expiryState()) === 'ready' && alertPages() > 1) {
+        <nav class="dashboard-alert-pagination" aria-label="Páginas de alertas">
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="alertPage() === 0"
+            (click)="alertPage.set(alertPage() - 1)">Anterior</button>
+          <span class="dashboard-meta" role="status">Página {{ alertPage() + 1 }} de {{ alertPages() }}</span>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="alertPage() + 1 >= alertPages()"
+            (click)="alertPage.set(alertPage() + 1)">Siguiente</button>
+        </nav>
       }
     </section>
 
@@ -204,6 +213,27 @@
         @case ('loading') { <p class="dashboard-message" role="status">Cargando ventas…</p> }
         @case ('error') { <p class="dashboard-message" role="alert">No se pudieron consultar las últimas ventas.</p> }
         @default {
+          @if (resumenVentasRecientes(); as resumen) {
+            @if (resumen.operaciones > 0) {
+              <dl class="dashboard-recent-summary" aria-label="Resumen de las ventas mostradas">
+                <div>
+                  <dt>Operaciones recientes</dt>
+                  <dd>{{ resumen.operaciones }}</dd>
+                </div>
+                <div>
+                  <dt>Completadas</dt>
+                  <dd>{{ resumen.completadas }}</dd>
+                  @if (resumen.anuladas > 0) {
+                    <dd class="dashboard-meta">{{ resumen.anuladas }} {{ resumen.anuladas === 1 ? 'anulada' : 'anuladas' }}</dd>
+                  }
+                </div>
+                <div>
+                  <dt>Importe completado</dt>
+                  <dd>S/ {{ resumen.importe | number:'1.2-2' }}</dd>
+                </div>
+              </dl>
+            }
+          }
           <ul class="dashboard-list dashboard-recent-list">
             @for (sale of ultimasVentas(); track sale.id) {
               <li>
@@ -238,25 +268,44 @@
         @case ('loading') { <p class="dashboard-message" role="status">Cargando productos…</p> }
         @case ('error') { <p class="dashboard-message" role="alert">No se pudo consultar el ranking.</p> }
         @default {
-          <ol class="dashboard-list dashboard-rank-list">
-            @for (item of topMedicamentos(); track item.id) {
-              <li>
-                <div class="medicamento-identidad">
-                  <app-medicamento-miniatura [imagenUrl]="item.imagenUrl" />
-                  <div>
-                    <strong>{{ item.nombre }}</strong>
-                    <span class="dashboard-meta">S/ {{ item.total | number:'1.2-2' }} vendidos</span>
+          @if (rankingDona(); as ranking) {
+            @if (ranking.total > 0) {
+              <div class="dashboard-rank-chart">
+                <div class="dashboard-rank-donut" [style.background-image]="ranking.fondo" aria-hidden="true">
+                  <div class="dashboard-rank-donut-center">
+                    <strong>{{ ranking.total | number:'1.0-2' }}</strong>
+                    <span>unidades</span>
                   </div>
                 </div>
-                <div class="dashboard-row-value">
-                  <strong>{{ item.cantidad | number:'1.0-2' }}</strong>
-                  <span class="dashboard-meta">{{ item.cantidad === 1 ? 'unidad' : 'unidades' }}</span>
-                </div>
-              </li>
-            } @empty {
-              <li class="dashboard-empty">Aún no hay productos en ventas completadas.</li>
+                <p class="dashboard-meta">Participación por unidades dentro del ranking</p>
+              </div>
             }
-          </ol>
+            <ol class="dashboard-list dashboard-rank-list">
+              @for (item of ranking.segmentos; track item.id) {
+                <li [style.--ranking-color]="item.color">
+                  <div class="medicamento-identidad">
+                    <app-medicamento-miniatura [imagenUrl]="item.imagenUrl" />
+                    <div>
+                      <strong>{{ item.nombre }}</strong>
+                      <span class="dashboard-meta">S/ {{ item.total | number:'1.2-2' }} vendidos</span>
+                    </div>
+                  </div>
+                  <div class="dashboard-row-value">
+                    <strong>{{ item.cantidad | number:'1.0-2' }}</strong>
+                    @if (ranking.total > 0) {
+                      <span class="dashboard-meta">
+                        {{ item.cantidad === 1 ? 'unidad' : 'unidades' }} · {{ item.proporcion | percent:'1.0-1' }}
+                      </span>
+                    } @else {
+                      <span class="dashboard-meta">unidades</span>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="dashboard-empty">Aún no hay productos en ventas completadas.</li>
+              }
+            </ol>
+          }
         }
       }
     </section>

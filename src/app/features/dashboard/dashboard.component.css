@@ -335,6 +335,52 @@
   grid-template-columns: minmax(84px, .85fr) minmax(0, 1.35fr) auto;
 }
 
+.dashboard-alert-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.dashboard-recent-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 1px;
+  overflow: hidden;
+  margin: 0 12px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--border-subtle);
+}
+
+.dashboard-recent-summary > div {
+  padding: 10px 12px;
+  background: var(--accent-muted);
+}
+
+.dashboard-recent-summary dt {
+  color: var(--text-secondary);
+  font-size: .75rem;
+}
+
+.dashboard-recent-summary dd {
+  margin: 2px 0 0;
+  color: var(--accent-deep);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-recent-summary dd.dashboard-meta {
+  color: var(--text-secondary);
+  font-size: .75rem;
+  font-weight: 400;
+}
+
 .dashboard-ticket strong {
   color: var(--accent-dark);
   font-variant-numeric: tabular-nums;
@@ -342,6 +388,39 @@
 
 .dashboard-customer {
   color: var(--text-secondary);
+}
+
+.dashboard-rank-chart {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 12px 16px;
+  text-align: center;
+}
+
+.dashboard-rank-donut {
+  display: grid;
+  place-items: center;
+  inline-size: min(150px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.dashboard-rank-donut-center {
+  display: grid;
+  place-content: center;
+  inline-size: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--text-secondary);
+  font-size: .75rem;
+}
+
+.dashboard-rank-donut-center strong {
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-rank-list {
@@ -355,7 +434,13 @@
 
 .dashboard-rank-list > li:not(.dashboard-empty)::before {
   content: counter(ranking);
-  color: var(--text-tertiary);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ranking-color);
+  color: white;
   font-variant-numeric: tabular-nums;
 }
 
