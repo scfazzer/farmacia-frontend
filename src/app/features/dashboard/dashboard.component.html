@@ -1,127 +1,145 @@
 <div class="page fade-in">
   <!-- Header -->
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Bienvenido, {{ (auth.currentUser()?.nombreCompleto || '').split(' ')[0] || 'Equipo' }}</h1>
-      <p class="page-subtitle">{{ today | date:'EEEE, d \'de\' MMMM yyyy' }} · Resumen operativo de farmacia</p>
+  <header class="page-header dash-header">
+    <div class="dash-heading">
+      <p class="dash-date">{{ today | date:'EEEE, d \'de\' MMMM yyyy' }}</p>
+      <h1 class="page-title dash-title">Bienvenido, {{ (auth.currentUser()?.nombreCompleto || '').split(' ')[0] || 'Equipo' }}</h1>
     </div>
     <div class="header-actions">
       <form class="dash-search" (submit)="$event.preventDefault(); irABuscarMedicamento()">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+        <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
         <label class="dash-search-label" for="dashboard-medication-search">Buscar medicamento</label>
         <input id="dashboard-medication-search" type="text" placeholder="Buscar medicamento..." [(ngModel)]="busquedaHeader" name="busquedaHeader" [ngModelOptions]="{standalone: true}">
       </form>
-      <button class="btn btn-secondary" (click)="cargar(true)" title="Actualizar datos">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
-        Actualizar
+      <button type="button" class="btn btn-secondary dash-refresh-btn" (click)="cargar(true)" title="Actualizar datos" aria-label="Actualizar datos">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+        <span class="dash-refresh-label">Actualizar</span>
       </button>
       <a class="btn btn-primary" routerLink="/ventas">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+        <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
         Nueva Venta
       </a>
     </div>
-  </div>
+  </header>
 
   @if (error()) {
-    <div class="alert alert-danger fade-in mb-20">{{ error() }}</div>
+    <div class="alert alert-danger fade-in mb-20" role="alert">{{ error() }}</div>
   }
 
   @if (loading()) {
-    <div class="loading-wrap"><div class="spinner"></div></div>
+    <!-- Skeleton layout matching dashboard geometry -->
+    <div class="dash-skeleton" aria-busy="true" aria-label="Cargando resumen">
+      <div class="kpi-grid">
+        <div class="skeleton dash-sk-kpi-hero"></div>
+        <div class="skeleton dash-sk-kpi"></div>
+        <div class="skeleton dash-sk-kpi"></div>
+        <div class="skeleton dash-sk-kpi"></div>
+      </div>
+      <div class="charts-row">
+        <div class="skeleton dash-sk-chart"></div>
+        <div class="skeleton dash-sk-chart"></div>
+      </div>
+    </div>
   } @else if (data()) {
 
-    <!-- ══ Franja de urgencia compacta ══ -->
+    <!-- ══ Estado de inventario inline (discreto y accionable) ══ -->
     @if (data()!.medicamentosStockBajo > 0 || data()!.medicamentosProximosAVencer > 0) {
-      <div class="urgency-bar fade-in-2">
-        <div class="urgency-bar-title">
-          <span class="urgency-dot"></span>
-          <span>Atención requerida hoy</span>
+      <div class="alert-strip fade-in-2" role="status">
+        <div class="alert-strip-lead">
+          <span class="urgency-dot" aria-hidden="true"></span>
+          <span>Atención requerida</span>
         </div>
         <div class="urgency-pills">
           @if (data()!.medicamentosStockBajo > 0) {
             <a class="urgency-pill is-critical" routerLink="/medicamentos">
-              <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+              <svg viewBox="0 0 20 20" fill="currentColor" width="14" aria-hidden="true"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
               <strong>{{ data()!.medicamentosStockBajo }}</strong> con stock crítico
-              <span class="urgency-pill-link">Revisar →</span>
+              <span class="urgency-arrow" aria-hidden="true">→</span>
             </a>
           }
           @if (data()!.medicamentosProximosAVencer > 0) {
             <a class="urgency-pill is-warning" routerLink="/medicamentos">
-              <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+              <svg viewBox="0 0 20 20" fill="currentColor" width="14" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
               <strong>{{ data()!.medicamentosProximosAVencer }}</strong> vencen en 60 días
-              <span class="urgency-pill-link">Revisar →</span>
+              <span class="urgency-arrow" aria-hidden="true">→</span>
             </a>
           }
         </div>
       </div>
     } @else {
-      <div class="all-clear fade-in-2">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
-        Sin alertas de inventario. Todo el stock está en orden.
+      <div class="all-clear fade-in-2" role="status">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="15" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
+        <span>Inventario en orden — sin productos críticos ni próximos a vencer.</span>
       </div>
     }
 
-    <!-- ══ KPIs principales: grilla 4 columnas ══ -->
-    <div class="kpi-grid fade-in-3">
-      <a class="kpi-card" routerLink="/ventas">
+    <!-- ══ KPIs: 1 tarjeta focal botánica + 3 métricas tranquilas ══ -->
+    <section class="kpi-grid fade-in-3" aria-label="Indicadores principales">
+      <a class="kpi-card kpi-hero" routerLink="/ventas">
+        <div class="kpi-hero-mesh" aria-hidden="true"></div>
         <div class="kpi-top">
-          <div class="kpi-icon kpi-emerald">
-            <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v.586a2.75 2.75 0 00-.845 5.217l1.82.728a1.25 1.25 0 01-.465 2.41H8.75a.75.75 0 000 1.5h.5v.5a.75.75 0 001.5 0v-.553a2.75 2.75 0 00.916-5.236l-1.82-.728a1.25 1.25 0 01.465-2.41H11.5a.75.75 0 000-1.5h-.75V5z" clip-rule="evenodd"/></svg>
-          </div>
-          <span class="kpi-pill kpi-pill-emerald">Hoy</span>
+          <span class="kpi-hero-tag">
+            <span class="kpi-hero-dot" aria-hidden="true"></span>
+            Ventas de hoy
+          </span>
+          <span class="kpi-hero-arrow" aria-hidden="true">↗</span>
         </div>
-        <div class="kpi-label">Ventas de hoy</div>
-        <div class="kpi-value">S/. {{ data()!.totalVentasHoy | number:'1.2-2' }}</div>
-        <div class="kpi-foot">{{ data()!.ventasHoy }} transacción{{ data()!.ventasHoy !== 1 ? 'es' : '' }} registrada{{ data()!.ventasHoy !== 1 ? 's' : '' }}</div>
+        <div class="kpi-hero-value">S/. {{ data()!.totalVentasHoy | number:'1.2-2' }}</div>
+        <div class="kpi-hero-foot">
+          <strong>{{ data()!.ventasHoy }}</strong>
+          transacción{{ data()!.ventasHoy !== 1 ? 'es' : '' }} registrada{{ data()!.ventasHoy !== 1 ? 's' : '' }}
+        </div>
       </a>
 
       <a class="kpi-card" routerLink="/ventas">
         <div class="kpi-top">
-          <div class="kpi-icon kpi-blue">
-            <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm2 10a1 1 0 10-2 0v3a1 1 0 102 0v-3zm2-3a1 1 0 011 1v5a1 1 0 11-2 0v-5a1 1 0 011-1zm4-1a1 1 0 10-2 0v7a1 1 0 102 0V8z" clip-rule="evenodd"/></svg>
-          </div>
-          <span class="kpi-pill kpi-pill-blue">{{ progresoMesPct() }}% mes</span>
+          <span class="kpi-label">Ventas del mes</span>
+          <span class="kpi-icon-quiet"><app-nav-icon name="cart" /></span>
         </div>
-        <div class="kpi-label">Ventas del mes</div>
         <div class="kpi-value">S/. {{ data()!.totalVentasMes | number:'1.2-2' }}</div>
-        <div class="kpi-foot">{{ data()!.ventasMes }} venta{{ data()!.ventasMes !== 1 ? 's' : '' }} este mes</div>
+        <div class="kpi-progress-wrap">
+          <div class="kpi-progress-track">
+            <div class="kpi-progress-fill" [style.width.%]="progresoMesPct()"></div>
+          </div>
+          <span class="kpi-progress-text">{{ progresoMesPct() }}% del mes · {{ data()!.ventasMes }} venta{{ data()!.ventasMes !== 1 ? 's' : '' }}</span>
+        </div>
       </a>
 
       <a class="kpi-card" [class.is-alert]="data()!.medicamentosStockBajo > 0" routerLink="/medicamentos">
         <div class="kpi-top">
-          <div class="kpi-icon kpi-violet"><app-nav-icon name="pill" /></div>
+          <span class="kpi-label">Medicamentos</span>
+          <span class="kpi-icon-quiet" [class.is-alert-icon]="data()!.medicamentosStockBajo > 0"><app-nav-icon name="pill" /></span>
+        </div>
+        <div class="kpi-value">{{ data()!.totalMedicamentos }}</div>
+        <div class="kpi-foot-row">
           @if (data()!.medicamentosStockBajo > 0) {
-            <span class="kpi-pill kpi-pill-rose">{{ data()!.medicamentosStockBajo }} crítico</span>
+            <span class="kpi-status-text is-danger">{{ data()!.medicamentosStockBajo }} con stock crítico</span>
           } @else {
-            <span class="kpi-pill kpi-pill-emerald">Óptimo</span>
+            <span class="kpi-status-text is-ok">Stock saludable</span>
           }
         </div>
-        <div class="kpi-label">Medicamentos</div>
-        <div class="kpi-value">{{ data()!.totalMedicamentos }}</div>
-        <div class="kpi-foot">Productos en catálogo</div>
       </a>
 
       <a class="kpi-card" routerLink="/clientes">
         <div class="kpi-top">
-          <div class="kpi-icon kpi-amber"><app-nav-icon name="users" /></div>
-          <span class="kpi-pill kpi-pill-amber">Activos</span>
+          <span class="kpi-label">Clientes</span>
+          <span class="kpi-icon-quiet"><app-nav-icon name="users" /></span>
         </div>
-        <div class="kpi-label">Clientes</div>
         <div class="kpi-value">{{ data()!.totalClientes }}</div>
-        <div class="kpi-foot">Base de pacientes</div>
+        <div class="kpi-foot">Pacientes registrados activos</div>
       </a>
-    </div>
+    </section>
 
-    <!-- ══ Gráficos: Actividad semanal real + Estado del inventario ══ -->
-    <div class="charts-row fade-in-3">
+    <!-- ══ Gráficos: Actividad semanal real + Inventario / Top 5 ══ -->
+    <section class="charts-row fade-in-3" aria-label="Análisis visual">
       <div class="card chart-card">
         <div class="card-header">
           <div>
             <h3 class="card-header-title">Actividad de ventas (7 días)</h3>
-            <p class="card-sub">Ingresos diarios reales y proyección mensual</p>
+            <p class="card-sub">Ingresos diarios reales de ventas completadas</p>
           </div>
           <div class="proj-inline-summary">
-            <span class="proj-inline-lbl">Proyección mes:</span>
+            <span class="proj-inline-lbl">Proyección mes</span>
             <strong class="proj-inline-val">S/. {{ proyeccionMensual() | number:'1.2-2' }}</strong>
           </div>
         </div>
@@ -146,10 +164,10 @@
       <div class="card chart-card">
         <div class="card-header">
           <div class="alert-tabs" role="tablist" aria-label="Resumen de inventario y rotación">
-            <button type="button" class="alert-tab" [class.is-active]="insightTab() === 'inventario'" (click)="insightTab.set('inventario')">
+            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="insightTab() === 'inventario'" [class.is-active]="insightTab() === 'inventario'" (click)="insightTab.set('inventario')">
               Inventario
             </button>
-            <button type="button" class="alert-tab" [class.is-active]="insightTab() === 'top'" (click)="insightTab.set('top')">
+            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="insightTab() === 'top'" [class.is-active]="insightTab() === 'top'" (click)="insightTab.set('top')">
               Top 5 vendidos
             </button>
           </div>
@@ -163,7 +181,7 @@
               [segments]="inventarioSegments()"
               [centerValue]="data()!.totalMedicamentos.toString()"
               centerLabel="productos"
-              [size]="136"
+              [size]="142"
             />
             <div class="donut-legend">
               @for (seg of inventarioSegments(); track seg.label) {
@@ -171,6 +189,9 @@
                   <span class="donut-legend-dot" [style.background]="seg.colorVar"></span>
                   <span class="donut-legend-label">{{ seg.label }}</span>
                   <span class="donut-legend-value">{{ seg.value }}</span>
+                  <span class="donut-legend-pct">
+                    {{ data()!.totalMedicamentos > 0 ? ((seg.value / data()!.totalMedicamentos) * 100 | number:'1.0-0') : 0 }}%
+                  </span>
                 </div>
               }
             </div>
@@ -200,10 +221,10 @@
           }
         }
       </div>
-    </div>
+    </section>
 
     <!-- ══ Sección operativa: Últimas ventas + Alertas con pestañas ══ -->
-    <div class="tables-row fade-in-4">
+    <section class="tables-row fade-in-4" aria-label="Actividad reciente y alertas">
       <div class="card">
         <div class="card-header">
           <div>
@@ -215,6 +236,7 @@
         @if (ultimasVentas().length === 0) {
           <div class="empty-state mini-empty">
             <p class="mini-empty-text">Aún no hay ventas registradas.</p>
+            <a routerLink="/ventas" class="btn btn-secondary btn-sm mt-12">Registrar primera venta</a>
           </div>
         } @else {
           <div class="table-wrapper">
@@ -224,20 +246,20 @@
                   <th>Ticket</th>
                   <th>Cliente</th>
                   <th>Fecha</th>
-                  <th>Total</th>
+                  <th class="text-right">Total</th>
                   <th>Estado</th>
                 </tr>
               </thead>
               <tbody>
                 @for (v of ultimasVentas(); track v.id) {
                   <tr>
-                    <td><span class="text-mono-accent">#{{ v.id.toString().padStart(4,'0') }}</span></td>
+                    <td><span class="ticket-chip">#{{ v.id.toString().padStart(4,'0') }}</span></td>
                     <td>
                       <div class="med-name">{{ v.clienteNombre || 'Cliente ocasional' }}</div>
-                      <div class="med-cat">{{ v.detalles ? v.detalles.length : 0 }} producto(s)</div>
+                      <div class="med-cat">{{ v.detalles ? v.detalles.length : 0 }} producto{{ (v.detalles ? v.detalles.length : 0) !== 1 ? 's' : '' }}</div>
                     </td>
-                    <td class="text-xs">{{ v.fechaVenta | date:'dd/MM HH:mm' }}</td>
-                    <td class="dash-price-cell">S/. {{ v.totalVenta | number:'1.2-2' }}</td>
+                    <td class="text-xs dash-date-cell">{{ v.fechaVenta | date:'dd/MM HH:mm' }}</td>
+                    <td class="dash-price-cell text-right">S/. {{ v.totalVenta | number:'1.2-2' }}</td>
                     <td>
                       <span class="badge" [class.badge-success]="v.estado==='COMPLETADA'" [class.badge-danger]="v.estado==='ANULADA'">
                         {{ v.estado === 'COMPLETADA' ? 'Completada' : 'Anulada' }}
@@ -253,12 +275,12 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="alert-tabs" role="tablist">
-            <button type="button" class="alert-tab" [class.is-active]="alertTab() === 'vencer'" (click)="alertTab.set('vencer')">
+          <div class="alert-tabs" role="tablist" aria-label="Alertas de inventario">
+            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="alertTab() === 'vencer'" [class.is-active]="alertTab() === 'vencer'" (click)="alertTab.set('vencer')">
               Por vencer
               <span class="alert-tab-count is-warn">{{ porVencer().length }}</span>
             </button>
-            <button type="button" class="alert-tab" [class.is-active]="alertTab() === 'stock'" (click)="alertTab.set('stock')">
+            <button type="button" class="alert-tab" role="tab" [attr.aria-selected]="alertTab() === 'stock'" [class.is-active]="alertTab() === 'stock'" (click)="alertTab.set('stock')">
               Stock bajo
               <span class="alert-tab-count is-danger">{{ stockBajo().length }}</span>
             </button>
@@ -270,7 +292,7 @@
           @if (porVencer().length === 0) {
             <div class="empty-state mini-empty">
               <p class="mini-empty-text">
-                <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
+                <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
                 Ningún medicamento vence en los próximos 60 días
               </p>
             </div>
@@ -301,7 +323,7 @@
           @if (stockBajo().length === 0) {
             <div class="empty-state mini-empty">
               <p class="mini-empty-text">
-                <svg viewBox="0 0 20 20" fill="currentColor" width="16"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
+                <svg viewBox="0 0 20 20" fill="currentColor" width="16" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
                 Todos los medicamentos tienen stock suficiente
               </p>
             </div>
@@ -331,6 +353,6 @@
           }
         }
       </div>
-    </div>
+    </section>
   }
 </div>
