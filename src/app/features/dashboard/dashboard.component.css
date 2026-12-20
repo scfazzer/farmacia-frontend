@@ -25,6 +25,14 @@
   box-shadow: var(--focus-ring);
 }
 .dash-search svg { color: var(--gray-400); flex-shrink: 0; }
+.dash-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .dash-search input {
   border: none;
   outline: none;

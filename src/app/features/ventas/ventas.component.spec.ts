@@ -82,4 +82,18 @@ describe('VentasComponent', () => {
     expect(ventaMock.anular).toHaveBeenCalledWith(10);
     confirmSpy.mockRestore();
   });
+
+  it('sorts sales by id, total and date', () => {
+    const olderSale = { ...VENTA, id: 11, totalVenta: 20, fechaVenta: '2025-12-31T10:00:00' };
+    ventaMock.listar.mockReturnValue(of([VENTA, olderSale]));
+    component.cargar();
+    expect(component.filtered()).toEqual([olderSale, VENTA]);
+
+    component.toggleSort('totalVenta');
+    expect(component.filtered()).toEqual([olderSale, VENTA]);
+    component.toggleSort('totalVenta');
+    expect(component.filtered()).toEqual([VENTA, olderSale]);
+    component.toggleSort('fechaVenta');
+    expect(component.filtered()).toEqual([VENTA, olderSale]);
+  });
 });

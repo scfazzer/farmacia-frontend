@@ -98,4 +98,56 @@ describe('MedicamentosComponent', () => {
     component.ir(1);
     expect(medMock.buscar).toHaveBeenLastCalledWith(undefined, 1, 10, filters);
   });
+
+  it('sorts inventory by name, stock, price and expiration', () => {
+    const other = { ...MED, id: 2, nombre: 'Aspirina', stock: 20, precioVenta: 3, fechaVencimiento: '' };
+    component.items.set([MED, other]);
+
+    component.toggleSort('nombre');
+    expect(component.sortedItems()).toEqual([other, MED]);
+    component.toggleSort('nombre');
+    expect(component.sortedItems()).toEqual([MED, other]);
+    component.toggleSort('stock');
+    expect(component.sortedItems()).toEqual([MED, other]);
+    component.toggleSort('precioVenta');
+    expect(component.sortedItems()).toEqual([other, MED]);
+    component.toggleSort('fechaVencimiento');
+    expect(component.sortedItems()).toEqual([MED, other]);
+  });
+
+  it('downloads the inventory CSV and skips an empty export', async () => {
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const create = jest.fn<string, [Blob]>().mockReturnValue('blob:inventory');
+    const revoke = jest.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revoke });
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    try {
+      component.items.set([]);
+      component.exportCsv();
+      expect(create).not.toHaveBeenCalled();
+
+      component.items.set([MED, { ...MED, id: 2, nombre: 'Caja "A"', activo: false, fechaVencimiento: '' }]);
+      component.exportCsv();
+      const blob = create.mock.calls[0][0];
+      const csv = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blob);
+      });
+      expect(csv).toContain('"Caja ""A"""');
+      expect(csv).toContain('5.00,"",Inactivo');
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('blob:inventory');
+    } finally {
+      click.mockRestore();
+      if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+    }
+  });
 });

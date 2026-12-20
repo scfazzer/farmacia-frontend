@@ -57,7 +57,9 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void { this.cargar(); }
 
   irABuscarMedicamento(): void {
-    this.router.navigate(['/medicamentos']);
+    this.router.navigate(['/medicamentos']).catch(() => {
+      toast.error('No se pudo abrir el catálogo de medicamentos.');
+    });
   }
 
   cargar(manual = false): void {
