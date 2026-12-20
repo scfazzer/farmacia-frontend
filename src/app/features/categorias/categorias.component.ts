@@ -1,9 +1,10 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { toast } from 'ngx-sonner';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
 @Component({
@@ -14,6 +15,7 @@ import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.comp
   styleUrls: ['./categorias.component.css']
 })
 export class CategoriasComponent implements OnInit {
+  private readonly cache = inject(CatalogoCacheService);
   items   = signal<CategoriaResponse[]>([]);
   loading = signal(true); saving = signal(false);
   showModal = signal(false); editingId = signal<number|null>(null);
@@ -48,6 +50,7 @@ export class CategoriasComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.showModal.set(false);
+        this.cache.invalidarCategorias();
         toast.success(isEdit ? 'Categoría actualizada' : 'Categoría creada');
         this.cargar();
       },

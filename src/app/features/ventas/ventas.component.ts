@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, HostListener } from '@angular/core';
+import { Component, OnInit, signal, HostListener, inject } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -6,6 +6,7 @@ import { toast } from 'ngx-sonner';
 import { VentaService, VentaResponse, VentaRequest } from '../../core/services/venta.service';
 import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
 import { ClienteService, ClienteResponse } from '../../core/services/cliente.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 import { MedicamentoComboboxComponent } from '../../shared/components/medicamento-combobox/medicamento-combobox.component';
 
@@ -19,6 +20,7 @@ export type VentaSortKey = 'id' | 'fechaVenta' | 'totalVenta';
   styleUrls: ['./ventas.component.css']
 })
 export class VentasComponent implements OnInit {
+  private readonly cache = inject(CatalogoCacheService);
   items    = signal<VentaResponse[]>([]);
   filtered = signal<VentaResponse[]>([]);
   medicamentos = signal<MedicamentoResponse[]>([]);
@@ -51,7 +53,7 @@ export class VentasComponent implements OnInit {
     this.medSvc.listar(0, 100).subscribe(r =>
       this.medicamentos.set(r.contenido.filter(m => m.activo && m.stock > 0 && !this.esVencido(m.fechaVencimiento)))
     );
-    this.cliSvc.listar().subscribe(r => this.clientes.set(r.filter(c => c.activo)));
+    this.cache.getClientes().subscribe(r => this.clientes.set(r.filter(c => c.activo)));
   }
 
   get detallesArray(): FormArray { return this.form.get('detalles') as FormArray; }

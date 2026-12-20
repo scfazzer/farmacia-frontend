@@ -8,6 +8,7 @@ import { toast } from 'ngx-sonner';
 import { MedicamentoService, MedicamentoResponse, MedicamentoRequest } from '../../core/services/medicamento.service';
 import { CategoriaService, CategoriaResponse } from '../../core/services/categoria.service';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { debounceTime, Subject, Subscription } from 'rxjs';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
@@ -114,6 +115,7 @@ export class MedicamentosComponent implements OnInit {
   }
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly cache = inject(CatalogoCacheService);
   private readonly search$ = new Subject<void>();
   private carga?: Subscription;
   form!: FormGroup;
@@ -139,8 +141,8 @@ export class MedicamentosComponent implements OnInit {
       this.searchTerm.set(initialQ);
     }
     this.cargar();
-    this.catSvc.listar().subscribe(c => this.categorias.set(c));
-    this.provSvc.listar().subscribe(p => this.proveedores.set(p));
+    this.cache.getCategorias().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(c => this.categorias.set(c));
+    this.cache.getProveedores().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.proveedores.set(p));
     this.search$.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.aplicarFiltros());
   }

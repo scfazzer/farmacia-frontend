@@ -1,9 +1,10 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { toast } from 'ngx-sonner';
 import { ClienteService, ClienteResponse, ClienteRequest } from '../../core/services/cliente.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
 export type ClienteSortKey = 'nombre' | 'dni';
@@ -16,6 +17,7 @@ export type ClienteSortKey = 'nombre' | 'dni';
   styleUrls: ['./clientes.component.css']
 })
 export class ClientesComponent implements OnInit {
+  private readonly cache = inject(CatalogoCacheService);
   items   = signal<ClienteResponse[]>([]);
   filtered = signal<ClienteResponse[]>([]);
   loading = signal(true); saving = signal(false);
@@ -85,6 +87,7 @@ export class ClientesComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.showModal.set(false);
+        this.cache.invalidarClientes();
         toast.success(isEdit ? 'Cliente actualizado' : 'Cliente registrado');
         this.cargar();
       },
@@ -100,6 +103,7 @@ export class ClientesComponent implements OnInit {
   toggleEstado(c: ClienteResponse): void {
     this.svc.cambiarEstado(c.id, !c.activo).subscribe({
       next: () => {
+        this.cache.invalidarClientes();
         toast.success(`Cliente ${!c.activo ? 'activado' : 'desactivado'}`);
         this.cargar();
       },

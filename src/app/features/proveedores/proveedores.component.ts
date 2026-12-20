@@ -1,9 +1,10 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { toast } from 'ngx-sonner';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
 export type ProveedorSortKey = 'nombre' | 'ruc';
@@ -16,6 +17,7 @@ export type ProveedorSortKey = 'nombre' | 'ruc';
   styleUrls: ['./proveedores.component.css']
 })
 export class ProveedoresComponent implements OnInit {
+  private readonly cache = inject(CatalogoCacheService);
   items   = signal<ProveedorResponse[]>([]);
   loading = signal(true); saving = signal(false);
   showModal = signal(false); editingId = signal<number|null>(null);
@@ -70,6 +72,7 @@ export class ProveedoresComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.showModal.set(false);
+        this.cache.invalidarProveedores();
         toast.success(isEdit ? 'Proveedor actualizado' : 'Proveedor creado');
         this.cargar();
       },
@@ -84,6 +87,7 @@ export class ProveedoresComponent implements OnInit {
   toggleEstado(p: ProveedorResponse): void {
     this.svc.cambiarEstado(p.id, !p.activo).subscribe({
       next: () => {
+        this.cache.invalidarProveedores();
         toast.success(`Proveedor ${!p.activo ? 'activado' : 'desactivado'}`);
         this.cargar();
       },

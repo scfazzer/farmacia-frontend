@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { CategoriasComponent } from './categorias.component';
 import { CategoriaService } from '../../core/services/categoria.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 
 describe('CategoriasComponent', () => {
   let component: CategoriasComponent;
@@ -17,7 +18,10 @@ describe('CategoriasComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CategoriasComponent],
-      providers: [{ provide: CategoriaService, useValue: svcMock }],
+      providers: [
+        { provide: CategoriaService, useValue: svcMock },
+        { provide: CatalogoCacheService, useValue: { invalidarCategorias: jest.fn() } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CategoriasComponent);

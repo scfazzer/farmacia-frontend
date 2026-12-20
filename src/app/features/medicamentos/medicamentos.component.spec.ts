@@ -4,6 +4,7 @@ import { MedicamentosComponent } from './medicamentos.component';
 import { MedicamentoService } from '../../core/services/medicamento.service';
 import { CategoriaService } from '../../core/services/categoria.service';
 import { ProveedorService } from '../../core/services/proveedor.service';
+import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 
 const MED = {
   id: 1, nombre: 'Paracetamol', principioActivo: 'Paracetamol', presentacion: 'Tab', concentracion: '500mg',
@@ -31,6 +32,7 @@ describe('MedicamentosComponent', () => {
         { provide: MedicamentoService, useValue: medMock },
         { provide: CategoriaService, useValue: { listar: () => of([{ id: 1, nombre: 'Cat', descripcion: '' }]) } },
         { provide: ProveedorService, useValue: { listar: () => of([{ id: 1, nombre: 'Prov', ruc: '20100000001', direccion: '', telefono: '', email: '', activo: true }]) } },
+        { provide: CatalogoCacheService, useValue: { getCategorias: () => of([{ id: 1, nombre: 'Cat', descripcion: '' }]), getProveedores: () => of([{ id: 1, nombre: 'Prov', ruc: '20100000001', direccion: '', telefono: '', email: '', activo: true }]) } },
       ],
     }).compileComponents();
 
