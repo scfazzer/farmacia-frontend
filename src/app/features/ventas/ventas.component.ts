@@ -17,7 +17,7 @@ export type VentaSortKey = 'id' | 'fechaVenta' | 'totalVenta';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, DatePipe, DecimalPipe, NavIconComponent, MedicamentoComboboxComponent, A11yModule],
   templateUrl: './ventas.component.html',
-  styleUrls: ['./ventas.component.css']
+  styleUrls: ['./ventas.component.css', './ventas-pos.css', './ventas-boleta.css']
 })
 export class VentasComponent implements OnInit {
   private readonly cache = inject(CatalogoCacheService);
