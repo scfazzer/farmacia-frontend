@@ -10,6 +10,11 @@ RUN npm install
 COPY . .
 RUN npm run build
 
+FROM nginx:alpine AS proxmox
+COPY nginx.proxmox.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist/farmacia-salud-frontend/browser /usr/share/nginx/html
+EXPOSE 80
+
 # Etapa 2: Servidor Web Nginx ligero
 FROM nginx:alpine
 WORKDIR /usr/share/nginx/html

@@ -2,7 +2,7 @@
   <!-- Header -->
   <div class="page-header">
     <div>
-      <h1 class="page-title">Bienvenido, {{ (auth.currentUser()?.nombreCompleto || '').split(' ')[0] }}</h1>
+      <h1 class="page-title">Bienvenido1, {{ (auth.currentUser()?.nombreCompleto || '').split(' ')[0] }}</h1>
       <p class="page-subtitle">{{ today | date:'EEEE, d \'de\' MMMM yyyy' }} · Resumen del sistema</p>
     </div>
     <button class="btn btn-secondary" (click)="cargar()">
