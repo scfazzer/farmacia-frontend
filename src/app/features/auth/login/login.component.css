@@ -1,5 +1,5 @@
 :host {
-  --login-canvas: #e9eee6;
+  --login-canvas: #102c25;
   --login-paper: #fbfcf8;
   --login-ink: #162820;
   --login-muted: #53645a;
@@ -13,10 +13,8 @@
 .login-page {
   display: grid;
   min-height: 100dvh;
-  max-width: 1440px;
-  margin-inline: auto;
-  background: var(--login-paper);
   color: var(--login-ink);
+  isolation: isolate;
 }
 
 .login-photo {
@@ -26,22 +24,22 @@
 .login-panel {
   display: grid;
   justify-items: center;
-  align-items: start;
+  align-items: center;
   min-width: 0;
-  padding: 28px 24px 36px;
+  padding: 24px 16px;
+  grid-area: 1 / 1;
 }
 
-.login-content {
-  width: min(100%, 376px);
+.login-stack {
+  width: min(100%, 428px);
 }
 
 .login-brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-bottom: 20px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--login-rule);
+  margin-bottom: 16px;
+  color: var(--login-paper);
 }
 
 .login-brand-icon {
@@ -50,8 +48,8 @@
   flex: 0 0 42px;
   height: 42px;
   border-radius: 12px;
-  color: var(--white);
-  background: var(--login-green);
+  color: var(--login-green);
+  background: #dcebe0;
 }
 
 .login-brand strong {
@@ -63,7 +61,6 @@
   line-height: 1.2;
 }
 
-.login-brand div span,
 .login-heading p,
 .login-help,
 .login-divider {
@@ -76,8 +73,19 @@
   font-size: .8125rem;
 }
 
+.login-brand div span {
+  color: #dcebe0;
+}
+
+.login-content {
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--login-rule);
+  border-radius: 20px;
+  background: var(--login-paper);
+}
+
 .login-heading {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .login-heading h1 {
@@ -85,7 +93,7 @@
   color: var(--login-ink);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
-  font-size: clamp(2rem, 1.1rem + 2.7vw, 3.125rem);
+  font-size: clamp(1.75rem, 1.3rem + 1.25vw, 2.5rem);
   line-height: 1.04;
   letter-spacing: -.055em;
   text-wrap: balance;
@@ -196,7 +204,9 @@
 }
 
 .login-help {
-  margin-top: 24px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--login-rule);
   line-height: 1.6;
   text-wrap: pretty;
 }
@@ -207,35 +217,26 @@
 }
 
 @media (min-width: 900px) {
-  :host {
-    --login-gutter: clamp(20px, 3vw, 48px);
-    display: grid;
-    align-items: center;
-    padding: var(--login-gutter);
-  }
-
   .login-page {
-    grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
-    min-height: min(740px, calc(100dvh - var(--login-gutter) - var(--login-gutter)));
-    width: 100%;
-    padding: 12px;
-    border: 1px solid var(--login-rule);
-    border-radius: 28px;
+    grid-template-columns: minmax(0, 49fr) minmax(0, 51fr);
   }
 
   .login-panel {
-    align-items: center;
-    padding: clamp(28px, 4vw, 64px);
+    padding: 32px clamp(24px, 4vw, 64px);
   }
 
   .login-brand {
-    margin-bottom: 32px;
+    margin-bottom: 20px;
   }
 
   .login-photo {
     display: block;
-    border-radius: 16px;
-    background: var(--login-green) url('/assets/login-farmacia.jpg') center 55% / cover no-repeat;
+    grid-area: 1 / 1 / 2 / -1;
+    z-index: -1;
+    margin-left: 28%;
+    background:
+      linear-gradient(90deg, var(--login-canvas), transparent 38%),
+      var(--login-canvas) url('/assets/login-farmacia.jpg') center 57% / cover no-repeat;
   }
 }
 

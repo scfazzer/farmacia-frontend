@@ -1,94 +1,96 @@
 <main class="login-page">
   <section class="login-panel" aria-labelledby="login-title">
-    <div class="login-content">
-      <div class="login-brand">
+    <div class="login-stack">
+      <header class="login-brand">
         <span class="login-brand-icon" aria-hidden="true"><lucide-icon [img]="Plus" [size]="24" [strokeWidth]="2.5" /></span>
         <div>
           <strong>SaludPlus</strong>
           <span>Gestión farmacéutica</span>
         </div>
-      </div>
-
-      <header class="login-heading">
-        <h1 id="login-title">Iniciar sesión</h1>
-        <p>Usa la cuenta de tu farmacia para ingresar.</p>
       </header>
 
-      @if (keycloakEnabled) {
-        <button type="button" class="btn btn-primary login-submit" (click)="onSsoLogin()"
-          [disabled]="loading() || ssoLoading()" [attr.aria-busy]="ssoLoading()"
-          [attr.aria-describedby]="ssoError() ? 'login-sso-error' : null">
-          @if (ssoLoading()) {
-            <span class="spinner spinner-sm" aria-hidden="true"></span> Abriendo Keycloak…
-          } @else {
-            <lucide-icon [img]="ShieldCheck" [size]="18" aria-hidden="true" /> Continuar con Keycloak
-          }
-        </button>
-        @if (ssoError()) {
-          <div class="login-error login-sso-error" id="login-sso-error" role="alert">
-            <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
-            <span>{{ ssoError() }}</span>
-          </div>
-        }
-        <p class="login-divider">O usa tu cuenta local</p>
-      }
+      <div class="login-content">
+        <header class="login-heading">
+          <h1 id="login-title">Iniciar sesión</h1>
+          <p>Usa la cuenta de tu farmacia para ingresar.</p>
+        </header>
 
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" [attr.aria-busy]="loading()"
-        [attr.aria-describedby]="error() ? 'login-local-error' : null" novalidate>
-        <fieldset class="login-fields" [disabled]="loading() || ssoLoading()">
-          <div class="form-group">
-            <label class="form-label" for="username">Nombre de usuario</label>
-            <input #usernameField id="username" type="text" class="form-control" formControlName="username"
-              autocomplete="username" autocapitalize="none" spellcheck="false" required
-              [class.is-invalid]="f['username'].invalid && f['username'].touched"
-              [attr.aria-invalid]="f['username'].invalid && f['username'].touched ? 'true' : null"
-              [attr.aria-describedby]="f['username'].invalid && f['username'].touched ? 'login-username-error' : null">
-            @if (f['username'].invalid && f['username'].touched) {
-              <span class="form-error" id="login-username-error">
-                {{ f['username'].hasError('required') ? 'Ingresa tu nombre de usuario.' : 'El nombre de usuario debe tener al menos 3 caracteres.' }}
-              </span>
-            }
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="password">Contraseña</label>
-            <div class="login-password">
-              <input #passwordField id="password" class="form-control" [type]="showPass() ? 'text' : 'password'"
-                formControlName="password" autocomplete="current-password" required
-                [class.is-invalid]="f['password'].invalid && f['password'].touched"
-                [attr.aria-invalid]="f['password'].invalid && f['password'].touched ? 'true' : null"
-                [attr.aria-describedby]="f['password'].invalid && f['password'].touched ? 'login-password-error' : null">
-              <button type="button" class="btn btn-ghost btn-icon login-password-toggle"
-                [attr.aria-label]="showPass() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                (click)="showPass.set(!showPass())">
-                <lucide-icon [img]="showPass() ? EyeOff : Eye" [size]="18" aria-hidden="true" />
-              </button>
-            </div>
-            @if (f['password'].invalid && f['password'].touched) {
-              <span class="form-error" id="login-password-error">
-                {{ f['password'].hasError('required') ? 'Ingresa tu contraseña.' : 'La contraseña debe tener al menos 6 caracteres.' }}
-              </span>
-            }
-          </div>
-
-          @if (error()) {
-            <div class="login-error" id="login-local-error" role="alert">
-              <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
-              <span>{{ error() }}</span>
-            </div>
-          }
-
-          <button type="submit" class="btn login-submit" [class.btn-primary]="!keycloakEnabled" [class.btn-secondary]="keycloakEnabled">
-            @if (loading()) {
-              <span class="spinner spinner-sm" aria-hidden="true"></span> Verificando acceso…
+        @if (keycloakEnabled) {
+          <button type="button" class="btn btn-primary login-submit" (click)="onSsoLogin()"
+            [disabled]="loading() || ssoLoading()" [attr.aria-busy]="ssoLoading()"
+            [attr.aria-describedby]="ssoError() ? 'login-sso-error' : null">
+            @if (ssoLoading()) {
+              <span class="spinner spinner-sm" aria-hidden="true"></span> Abriendo Keycloak…
             } @else {
-              Ingresar <lucide-icon [img]="ArrowRight" [size]="18" aria-hidden="true" />
+              <lucide-icon [img]="ShieldCheck" [size]="18" aria-hidden="true" /> Continuar con Keycloak
             }
           </button>
-        </fieldset>
-      </form>
+          @if (ssoError()) {
+            <div class="login-error login-sso-error" id="login-sso-error" role="alert">
+              <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
+              <span>{{ ssoError() }}</span>
+            </div>
+          }
+          <p class="login-divider">O usa tu cuenta local</p>
+        }
 
-      <p class="login-help">Si necesitas ayuda con tu acceso, contacta al administrador de tu farmacia.</p>
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" [attr.aria-busy]="loading()"
+          [attr.aria-describedby]="error() ? 'login-local-error' : null" novalidate>
+          <fieldset class="login-fields" [disabled]="loading() || ssoLoading()">
+            <div class="form-group">
+              <label class="form-label" for="username">Nombre de usuario</label>
+              <input #usernameField id="username" type="text" class="form-control" formControlName="username"
+                autocomplete="username" autocapitalize="none" spellcheck="false" required
+                [class.is-invalid]="f['username'].invalid && f['username'].touched"
+                [attr.aria-invalid]="f['username'].invalid && f['username'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['username'].invalid && f['username'].touched ? 'login-username-error' : null">
+              @if (f['username'].invalid && f['username'].touched) {
+                <span class="form-error" id="login-username-error">
+                  {{ f['username'].hasError('required') ? 'Ingresa tu nombre de usuario.' : 'El nombre de usuario debe tener al menos 3 caracteres.' }}
+                </span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="password">Contraseña</label>
+              <div class="login-password">
+                <input #passwordField id="password" class="form-control" [type]="showPass() ? 'text' : 'password'"
+                  formControlName="password" autocomplete="current-password" required
+                  [class.is-invalid]="f['password'].invalid && f['password'].touched"
+                  [attr.aria-invalid]="f['password'].invalid && f['password'].touched ? 'true' : null"
+                  [attr.aria-describedby]="f['password'].invalid && f['password'].touched ? 'login-password-error' : null">
+                <button type="button" class="btn btn-ghost btn-icon login-password-toggle"
+                  [attr.aria-label]="showPass() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  (click)="showPass.set(!showPass())">
+                  <lucide-icon [img]="showPass() ? EyeOff : Eye" [size]="18" aria-hidden="true" />
+                </button>
+              </div>
+              @if (f['password'].invalid && f['password'].touched) {
+                <span class="form-error" id="login-password-error">
+                  {{ f['password'].hasError('required') ? 'Ingresa tu contraseña.' : 'La contraseña debe tener al menos 6 caracteres.' }}
+                </span>
+              }
+            </div>
+
+            @if (error()) {
+              <div class="login-error" id="login-local-error" role="alert">
+                <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
+                <span>{{ error() }}</span>
+              </div>
+            }
+
+            <button type="submit" class="btn login-submit" [class.btn-primary]="!keycloakEnabled" [class.btn-secondary]="keycloakEnabled">
+              @if (loading()) {
+                <span class="spinner spinner-sm" aria-hidden="true"></span> Verificando acceso…
+              } @else {
+                Ingresar <lucide-icon [img]="ArrowRight" [size]="18" aria-hidden="true" />
+              }
+            </button>
+          </fieldset>
+        </form>
+
+        <p class="login-help">Si necesitas ayuda para ingresar, contacta al administrador de tu farmacia.</p>
+      </div>
     </div>
   </section>
   <div class="login-photo" aria-hidden="true"></div>
