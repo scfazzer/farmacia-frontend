@@ -121,8 +121,18 @@
               </td>
               <td class="cliente-contact">
                 <span class="cliente-mobile-label" aria-hidden="true">Contacto</span>
-                @if (c.telefono) { <span class="cliente-phone" [title]="c.telefono">{{ c.telefono }}</span> }
-                @if (c.email) { <span class="cliente-meta">{{ c.email }}</span> }
+                @if (c.telefono) {
+                  <a class="cliente-contact-link" [href]="'tel:' + c.telefono">
+                    <lucide-icon [img]="Phone" [size]="15" aria-hidden="true" />
+                    <span>{{ c.telefono }}</span>
+                  </a>
+                }
+                @if (c.email) {
+                  <a class="cliente-contact-link" [href]="'mailto:' + c.email">
+                    <lucide-icon [img]="Mail" [size]="15" aria-hidden="true" />
+                    <span>{{ c.email }}</span>
+                  </a>
+                }
                 @if (!c.telefono && !c.email) { <span class="cliente-meta">Sin datos de contacto</span> }
               </td>
               <td class="cliente-details">
@@ -249,7 +259,7 @@
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="cli-direccion">Dirección</label>
-              <input id="cli-direccion" class="form-control" formControlName="direccion" autocomplete="street-address" maxlength="200"
+              <input id="cli-direccion" class="form-control" type="text" formControlName="direccion" autocomplete="address-line1" maxlength="200"
                 [class.is-invalid]="f['direccion'].invalid && f['direccion'].touched"
                 [attr.aria-invalid]="f['direccion'].invalid && f['direccion'].touched"
                 [attr.aria-describedby]="f['direccion'].invalid && f['direccion'].touched ? 'cli-direccion-error' : null">

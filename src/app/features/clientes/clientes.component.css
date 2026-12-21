@@ -206,8 +206,32 @@
   font-weight: 700;
 }
 
-.cliente-phone {
+.cliente-contact-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding-block: 4px;
+  color: var(--accent-dark);
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  font-size: .8125rem;
   font-variant-numeric: tabular-nums;
+}
+
+.cliente-contact-link lucide-icon {
+  flex-shrink: 0;
+}
+
+.cliente-contact-link span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cliente-contact-link:hover,
+.cliente-contact-link:focus-visible {
+  text-decoration-color: currentColor;
 }
 
 .cliente-mobile-label {

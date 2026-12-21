@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
-import { LucideAngularModule, Pencil, Plus, Search, UserCheck, UserMinus, Users, X } from 'lucide-angular';
+import { LucideAngularModule, Mail, Pencil, Phone, Plus, Search, UserCheck, UserMinus, Users, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { ClienteService, ClienteResponse } from '../../core/services/cliente.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
@@ -29,6 +29,8 @@ const CLIENTE_INPUTS = {
 export class ClientesComponent implements OnInit {
   private readonly cache = inject(CatalogoCacheService);
   readonly Pencil = Pencil;
+  readonly Phone = Phone;
+  readonly Mail = Mail;
   readonly Plus = Plus;
   readonly Search = Search;
   readonly X = X;

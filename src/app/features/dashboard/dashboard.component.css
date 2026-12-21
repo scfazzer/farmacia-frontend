@@ -175,19 +175,22 @@
   gap: 16px;
 }
 
-.dashboard-activity {
-  grid-area: activity;
+.dashboard-activity,
+.dashboard-alerts,
+.dashboard-ranking {
   align-self: stretch;
   display: flex;
   flex-direction: column;
 }
 
+.dashboard-activity {
+  grid-area: activity;
+}
+
 .dashboard-alerts {
   grid-area: alerts;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
 }
+
 .dashboard-hours {
   grid-area: hours;
   align-self: stretch;
@@ -195,9 +198,6 @@
 
 .dashboard-ranking {
   grid-area: ranking;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
 }
 
 .dashboard-panel {
@@ -288,21 +288,7 @@
 }
 
 .dashboard-chart-data dl {
-  max-block-size: 17rem;
-  overflow-y: auto;
   padding-bottom: 12px;
-}
-
-.dashboard-chart-data dl:focus-visible {
-  outline: 2px solid var(--accent-dark);
-  outline-offset: -2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-chart-toggle lucide-icon,
-  .dashboard-chart-disclosure {
-    transition: none;
-  }
 }
 
 .dashboard-chart-data dl > div {
@@ -437,6 +423,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dashboard-chart-toggle lucide-icon,
+  .dashboard-chart-disclosure,
   .dashboard-alerts .dashboard-alert-body {
     transition: none;
   }
@@ -785,10 +773,7 @@
     padding-inline: 12px;
   }
 
-  .dashboard-switch {
-    margin-inline: 12px;
-  }
-
+  .dashboard-switch,
   .dashboard-period {
     margin-inline: 12px;
   }

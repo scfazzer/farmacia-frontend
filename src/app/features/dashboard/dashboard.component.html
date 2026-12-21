@@ -225,7 +225,7 @@
               <div id="dashboard-period-details" class="dashboard-chart-disclosure" [class.is-open]="detallePeriodoAbierto()"
                 [attr.inert]="detallePeriodoAbierto() ? null : ''">
                 <div class="dashboard-chart-disclosure-body">
-                  <dl tabindex="0" aria-label="Ventas por periodo">
+                  <dl>
                     @for (point of salesPoints(); track point.fullDate) {
                       <div>
                         <dt>{{ salesPeriod() === 'day' ? point.label + ' ' + point.fullDate : point.fullDate }} <span class="dashboard-meta">{{ point.count }} {{ point.count === 1 ? 'venta' : 'ventas' }}</span></dt>
