@@ -89,11 +89,19 @@ describe('VentasComponent', () => {
       component.limpiarFiltros();
       expect(component.filtered()).toHaveLength(14);
       expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([], expect.objectContaining({
-        queryParams: { periodo: null },
+        queryParams: { periodo: null, clienteId: null },
       }));
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('shows purchases only for the client linked from the directory', () => {
+    component.items.set([VENTA, { ...VENTA, id: 12, clienteId: 2 }, { ...VENTA, id: 13, clienteId: 0 }]);
+    queryParams.next(convertToParamMap({ clienteId: '1' }));
+    expect(component.filtered().map(venta => venta.id)).toEqual([VENTA.id]);
+    expect(component.nombreClienteFiltro()).toBe('Juan');
+    expect(component.resumenVentas().importe).toBe(10);
   });
 
   it('should create venta, manage detalles, compute total and anular', () => {

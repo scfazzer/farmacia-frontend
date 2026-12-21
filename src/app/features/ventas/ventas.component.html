@@ -15,15 +15,24 @@
     @if (resumenVentas(); as resumen) {
       <dl class="card sales-summary" aria-label="Resumen de las ventas filtradas">
         <div class="sales-summary-main">
-          <dt>Importe de ventas completadas <span>· {{ etiquetaPeriodoVentas() }}</span></dt>
+          <dt>
+            <lucide-icon [img]="Banknote" [size]="14" aria-hidden="true" />
+            <span>Importe de ventas completadas · {{ etiquetaPeriodoVentas() }}</span>
+          </dt>
           <dd>S/ {{ resumen.importe | number:'1.2-2' }}</dd>
         </div>
         <div>
-          <dt>Ventas completadas</dt>
+          <dt>
+            <lucide-icon [img]="ReceiptText" [size]="14" aria-hidden="true" />
+            <span>Ventas completadas</span>
+          </dt>
           <dd>{{ resumen.cantidad | number }}</dd>
         </div>
         <div>
-          <dt>Importe promedio por venta</dt>
+          <dt>
+            <lucide-icon [img]="Calculator" [size]="14" aria-hidden="true" />
+            <span>Importe promedio por venta</span>
+          </dt>
           <dd>{{ resumen.promedio === null ? '—' : 'S/ ' + (resumen.promedio | number:'1.2-2') }}</dd>
         </div>
       </dl>
@@ -35,6 +44,9 @@
       <div class="sales-history-heading">
         <div>
           <h2 id="sales-history-title">Historial de ventas</h2>
+          @if (clienteFiltroId() !== null) {
+            <p class="sales-meta">Compras de <strong>{{ nombreClienteFiltro() }}</strong></p>
+          }
           @if (!loading() && !loadError()) {
             <p class="sales-meta" role="status">
               {{ filtered().length }} {{ filtered().length === 1 ? 'venta' : 'ventas' }}{{ hasFilters() ? ' con los filtros aplicados' : '' }}
@@ -68,7 +80,7 @@
             <option value="ANULADA">Anuladas</option>
           </select>
         </div>
-        <div>
+        <div class="sales-mobile-sort">
           <label for="ventas-orden">Ordenar por</label>
           <select id="ventas-orden" #order class="form-control" [value]="sortKey() + ':' + sortDir()" (change)="changeSort(order.value)">
             <option value="id:desc">N.º mayor</option>
@@ -112,10 +124,26 @@
       <table class="table sales-table" role="table" aria-labelledby="sales-history-title">
         <thead role="rowgroup">
           <tr role="row">
-            <th scope="col" role="columnheader">Venta</th>
+            <th scope="col" role="columnheader" [attr.aria-sort]="sortKey() === 'id' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="th-sort" [class.is-active]="sortKey() === 'id'" (click)="toggleSort('id')">
+                Venta
+                <span class="th-sort-arrow" aria-hidden="true">{{ sortKey() === 'id' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+              </button>
+            </th>
+            <th scope="col" role="columnheader" [attr.aria-sort]="sortKey() === 'fechaVenta' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="th-sort" [class.is-active]="sortKey() === 'fechaVenta'" (click)="toggleSort('fechaVenta')">
+                Fecha
+                <span class="th-sort-arrow" aria-hidden="true">{{ sortKey() === 'fechaVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+              </button>
+            </th>
             <th scope="col" role="columnheader">Cliente</th>
             <th scope="col" role="columnheader">Unidades</th>
-            <th scope="col" role="columnheader">Importe</th>
+            <th scope="col" role="columnheader" [attr.aria-sort]="sortKey() === 'totalVenta' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="th-sort" [class.is-active]="sortKey() === 'totalVenta'" (click)="toggleSort('totalVenta')">
+                Importe
+                <span class="th-sort-arrow" aria-hidden="true">{{ sortKey() === 'totalVenta' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+              </button>
+            </th>
             <th scope="col" role="columnheader">Estado</th>
             <th scope="col" role="columnheader">Acciones</th>
           </tr>
@@ -128,9 +156,12 @@
                   <span class="sale-receipt" aria-hidden="true"><lucide-icon [img]="ReceiptText" [size]="18" /></span>
                   <div>
                     <strong>#{{ v.id.toString().padStart(4, '0') }}</strong>
-                    <span class="sales-meta">{{ v.fechaVenta | date:'dd/MM/yyyy · HH:mm' }}</span>
                   </div>
                 </div>
+              </td>
+              <td class="sale-date">
+                <span>{{ v.fechaVenta | date:'dd/MM/yyyy' }}</span>
+                <span class="sales-meta">{{ v.fechaVenta | date:'HH:mm' }}</span>
               </td>
               <td class="sale-customer">
                 <span class="sales-mobile-label" aria-hidden="true">Cliente</span>

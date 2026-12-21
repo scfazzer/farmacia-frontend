@@ -51,6 +51,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sales-summary dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.sales-summary dt lucide-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent-dark);
+}
+
+.sales-summary dt > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .sales-summary dd {
   margin: 0;
   color: var(--text-primary);
@@ -93,7 +111,7 @@
 
 .sales-controls {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
 }
 
@@ -147,10 +165,11 @@
 
 .sales-table :is(th, td):first-child { padding-left: 24px; }
 .sales-table :is(th, td):last-child { padding-right: 24px; }
-.sales-table th:first-child { width: 25%; }
-.sales-table th:nth-child(3) { width: 84px; }
-.sales-table th:nth-child(4) { width: 15%; }
-.sales-table th:nth-child(5) { width: 108px; }
+.sales-table th:first-child { width: 140px; }
+.sales-table th:nth-child(2) { width: 115px; }
+.sales-table th:nth-child(4) { width: 84px; }
+.sales-table th:nth-child(5) { width: 15%; }
+.sales-table th:nth-child(6) { width: 108px; }
 .sales-table th:last-child { width: 140px; }
 
 .sale-identity {
@@ -198,6 +217,10 @@
   display: none;
 }
 
+.sales-mobile-sort {
+  display: none;
+}
+
 .sales-pagination .pagination-btns {
   flex-wrap: wrap;
 }
@@ -225,6 +248,9 @@
 }
 
 @container (max-width: 770px) {
+  .sales-mobile-sort {
+    display: block;
+  }
   .sales-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -245,6 +271,10 @@
     clip-path: inset(50%);
   }
 
+  .sales-table thead .th-sort {
+    visibility: hidden;
+  }
+
   .sales-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -260,7 +290,8 @@
     border: 0;
   }
 
-  .sale-ticket { grid-area: 1 / 1 / 2 / -1; }
+  .sale-ticket { grid-area: 1 / 1; }
+  .sale-date { grid-area: 1 / 2; text-align: right; }
   .sale-customer { grid-area: 2 / 1; }
   .sale-amount { grid-area: 2 / 2; text-align: right; }
   .sale-items { grid-area: 3 / 1; }

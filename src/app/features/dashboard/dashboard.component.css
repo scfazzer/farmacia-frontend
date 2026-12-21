@@ -105,6 +105,31 @@
   border-left: 1px solid var(--border-subtle);
 }
 
+.dashboard-metric-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.dashboard-metric-label lucide-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent-dark);
+}
+
+.dashboard-metric-label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 791px) and (max-width: 980px) {
+  .dashboard-metric {
+    padding-inline: 12px;
+  }
+}
+
 .dashboard-metric-main {
   background: var(--accent-muted);
 }

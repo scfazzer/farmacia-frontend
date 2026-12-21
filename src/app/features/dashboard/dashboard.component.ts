@@ -5,7 +5,7 @@ import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { RouterLink, Router } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { NgApexchartsModule, ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexPlotOptions, ApexFill, ApexGrid, ApexTooltip } from "ng-apexcharts";
-import { ArrowUpRight, ChevronRight, LucideAngularModule, RefreshCw, Search, ShoppingCart } from "lucide-angular";
+import { ArrowUpRight, CalendarDays, CalendarRange, ChevronRight, LucideAngularModule, Pill, RefreshCw, Search, ShoppingCart, Users } from "lucide-angular";
 import { toast } from "ngx-sonner";
 import { DashboardService } from "../../core/services/dashboard.service";
 import { VentaService, VentaResponse } from "../../core/services/venta.service";
@@ -89,6 +89,10 @@ export class DashboardComponent implements OnInit {
   readonly RefreshCw = RefreshCw;
   readonly Search = Search;
   readonly ShoppingCart = ShoppingCart;
+  readonly CalendarRange = CalendarRange;
+  readonly CalendarDays = CalendarDays;
+  readonly Pill = Pill;
+  readonly Users = Users;
   readonly salesPeriods: readonly { key: SalesPeriod; label: string; size: number; description: string }[] = [
     { key: 'day', label: 'Días', size: 7, description: 'Últimos 7 días' },
     { key: 'week', label: 'Semanas', size: 8, description: 'Últimas 8 semanas · de lunes a domingo' },

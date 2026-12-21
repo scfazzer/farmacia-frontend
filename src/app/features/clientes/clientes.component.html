@@ -10,13 +10,30 @@
     </button>
   </header>
 
+  @if (!loading() && !loadError()) {
+    <div class="directorio-resumen" role="group" aria-label="Filtrar clientes por estado">
+      @for (estado of estadosDirectorio; track estado.id) {
+        <button type="button" class="card directorio-indicador" [attr.data-estado]="estado.id" [attr.aria-pressed]="estadoDirectorio() === estado.id"
+          (click)="seleccionarEstado(estado.id)">
+          <span class="directorio-indicador-icono">
+            <lucide-icon [img]="estado.icono" [size]="20" aria-hidden="true" />
+          </span>
+          <span class="directorio-indicador-datos">
+            <span>{{ estado.nombre }}</span>
+            <strong>{{ totalesDirectorio()[estado.id] | number }}</strong>
+          </span>
+        </button>
+      }
+    </div>
+  }
+
   <section class="card directorio" aria-labelledby="directorio-titulo">
     <div class="directorio-header">
       <div class="directorio-heading">
         <h2 id="directorio-titulo">Directorio de clientes</h2>
         @if (!loading() && !loadError()) {
           <p class="directorio-count" role="status">
-            @if (searchQ().trim()) {
+            @if (searchQ().trim() || estadoDirectorio() !== 'todos') {
               {{ filtered().length }} de {{ items().length }} clientes
             } @else {
               {{ items().length }} {{ items().length === 1 ? 'cliente registrado' : 'clientes registrados' }}
@@ -65,6 +82,9 @@
           <p class="empty-title">No encontramos coincidencias</p>
           <p>Prueba con otro nombre, DNI o correo.</p>
           <button type="button" class="btn btn-secondary" (click)="clearSearch(); searchInput.focus()">Limpiar búsqueda</button>
+        } @else if (estadoDirectorio() !== 'todos') {
+          <p class="empty-title">No hay clientes con este estado</p>
+          <button type="button" class="btn btn-secondary" (click)="seleccionarEstado('todos')">Ver todos los clientes</button>
         } @else {
           <p class="empty-title">Aún no hay clientes registrados</p>
           <p>Crea la primera ficha para empezar.</p>
@@ -75,7 +95,12 @@
       <table class="table clientes-table" role="table" aria-labelledby="directorio-titulo">
         <thead role="rowgroup">
           <tr role="row">
-            <th role="columnheader" scope="col">Cliente</th>
+            <th scope="col" role="columnheader" [attr.aria-sort]="sortKey() === 'nombre' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="th-sort" [class.is-active]="sortKey() === 'nombre'" (click)="toggleSort('nombre')">
+                Cliente
+                <span class="th-sort-arrow" aria-hidden="true">{{ sortKey() === 'nombre' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+              </button>
+            </th>
             <th role="columnheader" scope="col">Contacto</th>
             <th role="columnheader" scope="col">Dirección y nacimiento</th>
             <th role="columnheader" scope="col">Estado</th>
@@ -83,7 +108,7 @@
           </tr>
         </thead>
         <tbody role="rowgroup">
-          @for (c of filtered(); track c.id) {
+          @for (c of clientesVisibles(); track c.id) {
             <tr role="row">
               <td class="cliente-identity">
                 <div class="cliente-ficha">
@@ -96,7 +121,7 @@
               </td>
               <td class="cliente-contact">
                 <span class="cliente-mobile-label" aria-hidden="true">Contacto</span>
-                @if (c.telefono) { <span class="cliente-phone">{{ c.telefono }}</span> }
+                @if (c.telefono) { <span class="cliente-phone" [title]="c.telefono">{{ c.telefono }}</span> }
                 @if (c.email) { <span class="cliente-meta">{{ c.email }}</span> }
                 @if (!c.telefono && !c.email) { <span class="cliente-meta">Sin datos de contacto</span> }
               </td>
@@ -114,20 +139,37 @@
                   [title]="c.activo ? 'Desactivar cliente' : 'Activar cliente'"
                   [disabled]="changingId() !== null" (click)="toggleEstado(c)">
                   <span class="cliente-status-dot" aria-hidden="true"></span>
-                  {{ changingId() === c.id ? 'Actualizando…' : c.activo ? 'Activo' : 'Inactivo' }}
+                  <span class="cliente-status-text">{{ changingId() === c.id ? 'Actualizando…' : c.activo ? 'Activo' : 'Inactivo' }}</span>
                 </button>
               </td>
               <td class="cliente-actions">
-                <button type="button" class="btn btn-ghost cliente-edit"
-                  [attr.aria-label]="'Editar ficha de ' + c.nombre" (click)="openEdit(c)">
-                  <lucide-icon [img]="Pencil" [size]="15" aria-hidden="true" />
-                  Editar
-                </button>
+                <div>
+                  <a class="btn btn-ghost cliente-compras" routerLink="/ventas" [queryParams]="{ clienteId: c.id }"
+                    [attr.aria-label]="'Ver compras de ' + c.nombre">Compras</a>
+                  <button type="button" class="btn btn-ghost cliente-edit"
+                    [attr.aria-label]="'Editar ficha de ' + c.nombre" (click)="openEdit(c)">
+                    <lucide-icon [img]="Pencil" [size]="15" aria-hidden="true" />
+                    Editar
+                  </button>
+                </div>
               </td>
             </tr>
           }
         </tbody>
       </table>
+      @if (totalPaginas() > 1) {
+        <nav class="pagination clientes-pagination" aria-label="Páginas del directorio de clientes">
+          <span class="pagination-info" role="status">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+          <div class="pagination-btns">
+            <button type="button" class="page-btn" aria-label="Página anterior" [disabled]="pagina() === 0" (click)="irPagina(pagina() - 1)">‹</button>
+            @for (p of paginasVisibles(); track p) {
+              <button type="button" class="page-btn" [class.active]="p === pagina()" [attr.aria-current]="p === pagina() ? 'page' : null"
+                [attr.aria-label]="'Página ' + (p + 1)" (click)="irPagina(p)">{{ p + 1 }}</button>
+            }
+            <button type="button" class="page-btn" aria-label="Página siguiente" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irPagina(pagina() + 1)">›</button>
+          </div>
+        </nav>
+      }
     }
   </section>
 </div>

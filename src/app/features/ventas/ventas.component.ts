@@ -4,7 +4,7 @@ import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Ban, LucideAngularModule, Plus, ReceiptText, Search, X } from 'lucide-angular';
+import { Ban, Banknote, Calculator, LucideAngularModule, Plus, ReceiptText, Search, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { VentaService, VentaResponse, VentaRequest } from '../../core/services/venta.service';
 import { MedicamentoService, MedicamentoResponse } from '../../core/services/medicamento.service';
@@ -32,6 +32,8 @@ export class VentasComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly router = inject(Router, { optional: true });
   readonly Ban = Ban;
+  readonly Banknote = Banknote;
+  readonly Calculator = Calculator;
   readonly Plus = Plus;
   readonly ReceiptText = ReceiptText;
   readonly Search = Search;
@@ -63,13 +65,21 @@ export class VentasComponent implements OnInit {
   error = signal('');
   searchQ = signal(''); filterEstado = signal('');
   readonly periodoVentas = signal<PeriodoVentas>('');
+  readonly clienteFiltroId = signal<number | null>(null);
+  readonly nombreClienteFiltro = computed(() => {
+    const id = this.clienteFiltroId();
+    if (id === null) return '';
+    return this.clientes().find(cliente => cliente.id === id)?.nombre
+      || this.items().find(venta => venta.clienteId === id && venta.clienteNombre)?.clienteNombre
+      || `Cliente #${id}`;
+  });
   readonly etiquetaPeriodoVentas = computed(() => ({
     '': 'Todo el historial',
     hoy: 'Hoy',
     semana: 'Esta semana',
     mes: 'Este mes',
   })[this.periodoVentas()]);
-  readonly hasFilters = computed(() => !!(this.searchQ().trim() || this.filterEstado() || this.periodoVentas()));
+  readonly hasFilters = computed(() => !!(this.searchQ().trim() || this.filterEstado() || this.periodoVentas() || this.clienteFiltroId()));
   sortKey = signal<VentaSortKey>('id');
   sortDir = signal<'asc' | 'desc'>('desc');
   montoRecibido = signal<number | null>(null);
@@ -98,8 +108,11 @@ export class VentasComponent implements OnInit {
     this.route?.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const valor = params.get('periodo');
       const periodo = valor === 'hoy' || valor === 'semana' || valor === 'mes' ? valor : '';
-      if (periodo === this.periodoVentas()) return;
+      const cliente = params.get('clienteId') ?? '';
+      const id = /^[1-9]\d*$/.test(cliente) && Number.isSafeInteger(Number(cliente)) ? Number(cliente) : null;
+      if (periodo === this.periodoVentas() && id === this.clienteFiltroId()) return;
       this.periodoVentas.set(periodo);
+      this.clienteFiltroId.set(id);
       this.filter(true);
     });
     this.cargar();
@@ -141,7 +154,8 @@ export class VentasComponent implements OnInit {
   }
 
   filter(reiniciarPagina = false): void {
-    let r = this.items();
+    const clienteId = this.clienteFiltroId();
+    let r = clienteId === null ? this.items() : this.items().filter(venta => venta.clienteId === clienteId);
     const query = this.searchQ().trim().toLocaleLowerCase('es-PE');
     if (query) {
       const ticketQuery = query.replace(/^#\s*/, '');
@@ -213,7 +227,7 @@ export class VentasComponent implements OnInit {
     if (this.route && this.router) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { periodo: periodo || null },
+        queryParams: { periodo: periodo || null, clienteId: this.clienteFiltroId() },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -223,6 +237,7 @@ export class VentasComponent implements OnInit {
   limpiarFiltros(): void {
     this.searchQ.set('');
     this.filterEstado.set('');
+    this.clienteFiltroId.set(null);
     this.cambiarPeriodo('');
   }
 

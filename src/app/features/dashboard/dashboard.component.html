@@ -37,12 +37,18 @@
   @if (data(); as summary) {
     <section class="card dashboard-summary" aria-label="Indicadores de la farmacia" [attr.aria-busy]="loading()">
       <a class="dashboard-metric dashboard-metric-main" routerLink="/ventas" [queryParams]="{ periodo: 'hoy' }">
-        <span>Ventas de hoy</span>
+        <span class="dashboard-metric-label">
+          <lucide-icon [img]="ShoppingCart" [size]="14" aria-hidden="true" />
+          <span>Ventas de hoy</span>
+        </span>
         <strong>S/ {{ summary.totalVentasHoy | number:'1.2-2' }}</strong>
         <small>{{ summary.ventasHoy }} {{ summary.ventasHoy === 1 ? 'venta registrada' : 'ventas registradas' }}</small>
       </a>
       <a class="dashboard-metric" routerLink="/ventas" [queryParams]="{ periodo: 'semana' }">
-        <span>Ventas de la semana</span>
+        <span class="dashboard-metric-label">
+          <lucide-icon [img]="CalendarRange" [size]="14" aria-hidden="true" />
+          <span>Ventas de la semana</span>
+        </span>
         @switch (salesState()) {
           @case ('ready') {
             <strong>S/ {{ ventasSemana().total | number:'1.2-2' }}</strong>
@@ -53,17 +59,26 @@
         }
       </a>
       <a class="dashboard-metric" routerLink="/ventas" [queryParams]="{ periodo: 'mes' }">
-        <span>Ventas del mes</span>
+        <span class="dashboard-metric-label">
+          <lucide-icon [img]="CalendarDays" [size]="14" aria-hidden="true" />
+          <span>Ventas del mes</span>
+        </span>
         <strong>S/ {{ summary.totalVentasMes | number:'1.2-2' }}</strong>
         <small>{{ summary.ventasMes }} {{ summary.ventasMes === 1 ? 'venta registrada' : 'ventas registradas' }}</small>
       </a>
       <a class="dashboard-metric" routerLink="/medicamentos">
-        <span>Medicamentos</span>
+        <span class="dashboard-metric-label">
+          <lucide-icon [img]="Pill" [size]="14" aria-hidden="true" />
+          <span>Medicamentos</span>
+        </span>
         <strong>{{ summary.totalMedicamentos }}</strong>
         <small>En el catálogo</small>
       </a>
       <a class="dashboard-metric" routerLink="/clientes">
-        <span>Clientes</span>
+        <span class="dashboard-metric-label">
+          <lucide-icon [img]="Users" [size]="14" aria-hidden="true" />
+          <span>Clientes</span>
+        </span>
         <strong>{{ summary.totalClientes }}</strong>
         <small>Registrados</small>
       </a>

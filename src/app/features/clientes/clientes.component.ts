@@ -1,19 +1,21 @@
-import { Component, OnInit, signal, inject } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
-import { LucideAngularModule, Pencil, Plus, Search, X } from 'lucide-angular';
+import { LucideAngularModule, Pencil, Plus, Search, UserCheck, UserMinus, Users, X } from 'lucide-angular';
 import { toast } from 'ngx-sonner';
 import { ClienteService, ClienteResponse } from '../../core/services/cliente.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
 
 export type ClienteSortKey = 'nombre' | 'dni';
+type EstadoDirectorio = 'todos' | 'activos' | 'inactivos';
 
 @Component({
   selector: 'app-clientes',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatePipe, NavIconComponent, A11yModule, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, DatePipe, NavIconComponent, A11yModule, LucideAngularModule, RouterLink],
   templateUrl: './clientes.component.html',
   styleUrls: ['./clientes.component.css']
 })
@@ -25,6 +27,29 @@ export class ClientesComponent implements OnInit {
   readonly X = X;
   items   = signal<ClienteResponse[]>([]);
   filtered = signal<ClienteResponse[]>([]);
+  readonly estadoDirectorio = signal<EstadoDirectorio>('todos');
+  readonly estadosDirectorio = [
+    { id: 'todos', nombre: 'Clientes registrados', icono: Users },
+    { id: 'activos', nombre: 'Activos', icono: UserCheck },
+    { id: 'inactivos', nombre: 'Inactivos', icono: UserMinus },
+  ] as const;
+  readonly totalesDirectorio = computed(() => {
+    const todos = this.items().length;
+    const activos = this.items().filter(cliente => cliente.activo).length;
+    return { todos, activos, inactivos: todos - activos };
+  });
+  readonly pagina = signal(0);
+  readonly porPagina = 10;
+  readonly totalPaginas = computed(() => Math.ceil(this.filtered().length / this.porPagina));
+  readonly clientesVisibles = computed(() => {
+    const inicio = this.pagina() * this.porPagina;
+    return this.filtered().slice(inicio, inicio + this.porPagina);
+  });
+  readonly paginasVisibles = computed(() => {
+    const cantidad = Math.min(this.totalPaginas(), 5);
+    const inicio = Math.max(0, Math.min(this.pagina() - 2, this.totalPaginas() - cantidad));
+    return Array.from({ length: cantidad }, (_, i) => inicio + i);
+  });
   loading = signal(true); saving = signal(false);
   showModal = signal(false);
   editingId = signal<number|null>(null); changingId = signal<number|null>(null);
@@ -32,6 +57,14 @@ export class ClientesComponent implements OnInit {
   loadError = signal(false);
   searchQ = signal('');
   sortOrder = signal('');
+  readonly sortKey = computed(() => this.sortOrder().split(':')[0]);
+  readonly sortDir = computed(() => this.sortOrder().endsWith(':desc') ? 'desc' : 'asc');
+
+  toggleSort(key: ClienteSortKey): void {
+    const direction = this.sortKey() === key && this.sortDir() === 'asc' ? 'desc' : 'asc';
+    this.sortOrder.set(`${key}:${direction}`);
+    this.filter(true);
+  }
   form!: FormGroup;
 
   constructor(private svc: ClienteService, private fb: FormBuilder) {}
@@ -55,35 +88,47 @@ export class ClientesComponent implements OnInit {
     });
   }
 
-  filter(): void {
+  filter(reiniciarPagina = false): void {
     const q = this.searchQ().trim().toLocaleLowerCase('es-PE');
     let list = !q ? this.items() : this.items().filter(c =>
       c.nombre.toLowerCase().includes(q) || c.dni.includes(q) ||
       (c.email || '').toLowerCase().includes(q)
     );
+    const estado = this.estadoDirectorio();
+    if (estado !== 'todos') list = list.filter(cliente => cliente.activo === (estado === 'activos'));
     const [key, direction] = this.sortOrder().split(':');
     if (key === 'nombre' || key === 'dni') {
       const multiplier = direction === 'desc' ? -1 : 1;
       list = [...list].sort((a, b) => a[key].localeCompare(b[key], 'es-PE') * multiplier);
     }
     this.filtered.set(list);
+    this.irPagina(reiniciarPagina ? 0 : this.pagina());
+  }
+
+  seleccionarEstado(estado: EstadoDirectorio): void {
+    this.estadoDirectorio.set(estado);
+    this.filter(true);
+  }
+
+  irPagina(pagina: number): void {
+    this.pagina.set(Math.max(0, Math.min(pagina, this.totalPaginas() - 1)));
   }
 
   changeSort(event: Event): void {
     this.sortOrder.set((event.target as HTMLSelectElement).value);
-    this.filter();
+    this.filter(true);
   }
 
   clearSearch(): void {
     this.searchQ.set('');
-    this.filter();
+    this.filter(true);
   }
 
   initials(nombre: string): string {
     return nombre.trim().split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('').toUpperCase();
   }
 
-  onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(); }
+  onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(true); }
   openCreate(): void { this.editingId.set(null); this.form.reset(); this.error.set(''); this.showModal.set(true); }
   openEdit(c: ClienteResponse): void {
     this.editingId.set(c.id);

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ClientesComponent } from './clientes.component';
 import { ClienteService } from '../../core/services/cliente.service';
@@ -20,6 +21,7 @@ describe('ClientesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ClientesComponent],
       providers: [
+        provideRouter([]),
         { provide: ClienteService, useValue: svcMock },
         { provide: CatalogoCacheService, useValue: { invalidarClientes: jest.fn() } },
       ],
@@ -60,5 +62,28 @@ describe('ClientesComponent', () => {
 
     component.toggleEstado(component.items()[0]);
     expect(svcMock.cambiarEstado).toHaveBeenCalledWith(1, false);
+  });
+
+  it('paginates the directory and links each client to their purchases', () => {
+    const cliente = component.items()[0];
+    svcMock.listar.mockReturnValue(of(Array.from({ length: 13 }, (_, i) => ({
+      ...cliente, id: i + 1, activo: i < 11,
+    }))));
+    component.cargar();
+    expect(component.clientesVisibles()).toHaveLength(10);
+    component.irPagina(1);
+    expect(component.clientesVisibles().map(item => item.id)).toEqual([11, 12, 13]);
+    component.seleccionarEstado('inactivos');
+    expect(component.pagina()).toBe(0);
+    expect(component.clientesVisibles().map(item => item.id)).toEqual([12, 13]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cliente-compras').getAttribute('href')).toBe('/ventas?clienteId=12');
+    const ordenarNombre: HTMLButtonElement = fixture.nativeElement.querySelector('th:first-child .th-sort');
+    ordenarNombre.click();
+    fixture.detectChanges();
+    expect(ordenarNombre.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+    ordenarNombre.click();
+    fixture.detectChanges();
+    expect(ordenarNombre.closest('th')?.getAttribute('aria-sort')).toBe('descending');
   });
 });
