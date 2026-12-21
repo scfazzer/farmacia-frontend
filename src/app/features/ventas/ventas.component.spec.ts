@@ -116,6 +116,10 @@ describe('VentasComponent', () => {
     expect(component.totalCalculado()).toBe(10);
     expect(component.getMedNombre(1)).toContain('Paracetamol');
 
+    component.setMontoRapido(9.99);
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'F2' }));
+    expect(ventaMock.registrar).not.toHaveBeenCalled();
+    component.setMontoRapido(10);
     component.save();
     expect(ventaMock.registrar).toHaveBeenCalled();
 

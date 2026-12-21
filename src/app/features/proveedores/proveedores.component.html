@@ -30,12 +30,12 @@
           <div class="supplier-search-control">
             <lucide-icon [img]="Search" [size]="18" aria-hidden="true" />
             <input id="supplier-search" #searchInput class="form-control" type="text" autocomplete="off"
-              placeholder="Nombre, RUC o contacto" [value]="searchTerm()" (input)="searchTerm.set(searchInput.value)">
+              placeholder="Nombre, RUC o contacto" [value]="searchTerm()" (input)="cambiarBusqueda(searchInput.value)">
           </div>
         </div>
         <div>
           <label for="supplier-status">Estado</label>
-          <select id="supplier-status" #status class="form-control" [value]="statusFilter()" (change)="statusFilter.set(status.value)">
+          <select id="supplier-status" #status class="form-control" [value]="statusFilter()" (change)="cambiarEstadoFiltro(status.value)">
             <option value="">Todos</option>
             <option value="active">Activos</option>
             <option value="inactive">Inactivos</option>
@@ -43,7 +43,7 @@
         </div>
         <div>
           <label for="supplier-sort">Ordenar por</label>
-          <select id="supplier-sort" #sort class="form-control" [value]="sortOrder()" (change)="sortOrder.set(sort.value)">
+          <select id="supplier-sort" #sort class="form-control" [value]="sortOrder()" (change)="cambiarOrden(sort.value)">
             <option value="">Original</option>
             <option value="nombre:asc">Nombre (A–Z)</option>
             <option value="nombre:desc">Nombre (Z–A)</option>
@@ -85,7 +85,12 @@
       <table class="table supplier-table" role="table" aria-labelledby="suppliers-title">
         <thead role="rowgroup">
           <tr role="row">
-            <th scope="col" role="columnheader">Proveedor</th>
+            <th scope="col" role="columnheader" aria-label="Proveedor" [attr.aria-sort]="sortKey() === 'nombre' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="th-sort" [class.is-active]="sortKey() === 'nombre'" (click)="toggleSort('nombre')">
+                Proveedor
+                <span class="th-sort-arrow" aria-hidden="true">{{ sortKey() === 'nombre' ? (sortDir() === 'asc' ? '↑' : '↓') : '↕' }}</span>
+              </button>
+            </th>
             <th scope="col" role="columnheader">Contacto</th>
             <th scope="col" role="columnheader">Dirección</th>
             <th scope="col" role="columnheader">Estado</th>
@@ -93,7 +98,7 @@
           </tr>
         </thead>
         <tbody role="rowgroup">
-          @for (p of sortedItems(); track p.id) {
+          @for (p of proveedoresVisibles(); track p.id) {
             <tr role="row">
               <td class="supplier-identity">
                 <div class="supplier-name">
@@ -142,6 +147,19 @@
           }
         </tbody>
       </table>
+      @if (totalPaginas() > 1) {
+        <nav class="pagination supplier-pagination" aria-label="Páginas del directorio de proveedores">
+          <span class="pagination-info" role="status">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+          <div class="pagination-btns">
+            <button type="button" class="page-btn" aria-label="Página anterior" [disabled]="pagina() === 0" (click)="irPagina(pagina() - 1)">‹</button>
+            @for (p of paginasVisibles(); track p) {
+              <button type="button" class="page-btn" [class.active]="p === pagina()" [attr.aria-current]="p === pagina() ? 'page' : null"
+                [attr.aria-label]="'Página ' + (p + 1)" (click)="irPagina(p)">{{ p + 1 }}</button>
+            }
+            <button type="button" class="page-btn" aria-label="Página siguiente" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irPagina(pagina() + 1)">›</button>
+          </div>
+        </nav>
+      }
     }
   </section>
 </div>
@@ -167,7 +185,7 @@
           <div class="form-grid">
             <div class="form-group col-span-2">
               <label class="form-label" for="prov-nombre">Nombre o razón social *</label>
-              <input id="prov-nombre" class="form-control" formControlName="nombre" required cdkFocusInitial
+              <input id="prov-nombre" class="form-control" formControlName="nombre" required maxlength="150" cdkFocusInitial
                 [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched"
                 [attr.aria-invalid]="f['nombre'].invalid && f['nombre'].touched ? 'true' : null"
                 [attr.aria-describedby]="f['nombre'].invalid && f['nombre'].touched ? 'prov-nombre-error' : null">
@@ -177,7 +195,8 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="prov-ruc">RUC *</label>
-              <input id="prov-ruc" class="form-control" formControlName="ruc" required maxlength="11" inputmode="numeric"
+              <input id="prov-ruc" class="form-control" formControlName="ruc" required inputmode="numeric"
+                (input)="filtrarContacto('ruc', $event)" (compositionend)="filtrarContacto('ruc', $event)"
                 [class.is-invalid]="f['ruc'].invalid && f['ruc'].touched"
                 [attr.aria-invalid]="f['ruc'].invalid && f['ruc'].touched ? 'true' : null"
                 [attr.aria-describedby]="f['ruc'].invalid && f['ruc'].touched ? 'prov-ruc-error' : null">
@@ -192,21 +211,34 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="prov-telefono">Teléfono</label>
-              <input id="prov-telefono" class="form-control" type="tel" formControlName="telefono">
+              <input id="prov-telefono" class="form-control" type="tel" formControlName="telefono" autocomplete="tel"
+                (input)="filtrarContacto('telefono', $event)" (compositionend)="filtrarContacto('telefono', $event)"
+                [class.is-invalid]="f['telefono'].invalid && f['telefono'].touched"
+                [attr.aria-invalid]="f['telefono'].invalid && f['telefono'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['telefono'].invalid && f['telefono'].touched ? 'prov-telefono-error' : null">
+              @if (f['telefono'].invalid && f['telefono'].touched) {
+                <span id="prov-telefono-error" class="form-error">Ingresa al menos 7 dígitos y hasta 20 caracteres.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="prov-email">Correo electrónico</label>
-              <input id="prov-email" class="form-control" type="email" formControlName="email"
+              <input id="prov-email" class="form-control" type="email" formControlName="email" autocomplete="email" maxlength="120"
                 [class.is-invalid]="f['email'].invalid && f['email'].touched"
                 [attr.aria-invalid]="f['email'].invalid && f['email'].touched ? 'true' : null"
                 [attr.aria-describedby]="f['email'].invalid && f['email'].touched ? 'prov-email-error' : null">
               @if (f['email'].invalid && f['email'].touched) {
-                <span id="prov-email-error" class="form-error">Ingresa un correo electrónico válido.</span>
+                <span id="prov-email-error" class="form-error">Ingresa un correo electrónico válido de hasta 120 caracteres.</span>
               }
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="prov-direccion">Dirección</label>
-              <input id="prov-direccion" class="form-control" formControlName="direccion">
+              <input id="prov-direccion" class="form-control" formControlName="direccion" maxlength="200"
+                [class.is-invalid]="f['direccion'].invalid && f['direccion'].touched"
+                [attr.aria-invalid]="f['direccion'].invalid && f['direccion'].touched ? 'true' : null"
+                [attr.aria-describedby]="f['direccion'].invalid && f['direccion'].touched ? 'prov-direccion-error' : null">
+              @if (f['direccion'].invalid && f['direccion'].touched) {
+                <span id="prov-direccion-error" class="form-error">Ingresa una dirección de hasta 200 caracteres.</span>
+              }
             </div>
           </div>
         </fieldset>

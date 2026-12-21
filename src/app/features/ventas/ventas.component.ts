@@ -377,7 +377,11 @@ export class VentasComponent implements OnInit {
   vueltoCalculado(): number | null {
     const recibido = this.montoRecibido();
     if (recibido === null || Number.isNaN(recibido)) return null;
-    return recibido - this.totalCalculado();
+    return (Math.round(recibido * 100) - Math.round(this.totalCalculado() * 100)) / 100;
+  }
+
+  faltaEfectivo(): boolean {
+    return (this.vueltoCalculado() ?? 0) < 0;
   }
 
   setMontoRapido(monto: number): void {
@@ -390,7 +394,7 @@ export class VentasComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (this.form.invalid || this.saving() || this.faltaEfectivo()) return;
     const vencido = this.detallesArray.controls.find(ctrl => {
       const med = this.getMed(ctrl.value.medicamentoId);
       return this.esVencido(med?.fechaVencimiento);

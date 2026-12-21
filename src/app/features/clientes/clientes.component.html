@@ -196,17 +196,25 @@
             <div class="form-group col-span-2">
               <label class="form-label" for="cli-nombre">Nombre completo *</label>
               <input id="cli-nombre" class="form-control" required cdkFocusInitial formControlName="nombre"
-                [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched">
+                autocomplete="name" (input)="filterInput('nombre', $event)" (compositionend)="filterInput('nombre', $event)"
+                [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched"
+                [attr.aria-invalid]="f['nombre'].invalid && f['nombre'].touched"
+                [attr.aria-describedby]="f['nombre'].invalid && f['nombre'].touched ? 'cli-nombre-error' : null">
               @if (f['nombre'].invalid && f['nombre'].touched) {
-                <span class="form-error">Ingresa el nombre completo.</span>
+                <span class="form-error" id="cli-nombre-error">
+                  {{ f['nombre'].hasError('required') ? 'Ingresa el nombre completo.' : 'Ingresa un nombre válido de 2 a 150 caracteres, sin números.' }}
+                </span>
               }
             </div>
             <div class="form-group">
               <label class="form-label" for="cli-dni">DNI *</label>
-              <input id="cli-dni" class="form-control" required inputmode="numeric" maxlength="8" formControlName="dni"
-                [class.is-invalid]="f['dni'].invalid && f['dni'].touched">
+              <input id="cli-dni" class="form-control" required inputmode="numeric" formControlName="dni"
+                (input)="filterInput('dni', $event)" (compositionend)="filterInput('dni', $event)"
+                [class.is-invalid]="f['dni'].invalid && f['dni'].touched"
+                [attr.aria-invalid]="f['dni'].invalid && f['dni'].touched"
+                [attr.aria-describedby]="f['dni'].invalid && f['dni'].touched ? 'cli-dni-error' : null">
               @if (f['dni'].invalid && f['dni'].touched) {
-                <span class="form-error">Ingresa los 8 dígitos del DNI.</span>
+                <span class="form-error" id="cli-dni-error">Ingresa los 8 dígitos del DNI.</span>
               }
             </div>
             <div class="form-group">
@@ -220,19 +228,34 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="cli-telefono">Teléfono</label>
-              <input id="cli-telefono" class="form-control" type="tel" formControlName="telefono">
+              <input id="cli-telefono" class="form-control" type="tel" formControlName="telefono"
+                autocomplete="tel" (input)="filterInput('telefono', $event)" (compositionend)="filterInput('telefono', $event)"
+                [class.is-invalid]="f['telefono'].invalid && f['telefono'].touched"
+                [attr.aria-invalid]="f['telefono'].invalid && f['telefono'].touched"
+                [attr.aria-describedby]="f['telefono'].invalid && f['telefono'].touched ? 'cli-telefono-error' : null">
+              @if (f['telefono'].invalid && f['telefono'].touched) {
+                <span class="form-error" id="cli-telefono-error">Ingresa al menos 7 dígitos y hasta 20 caracteres.</span>
+              }
             </div>
             <div class="form-group">
               <label class="form-label" for="cli-email">Correo electrónico</label>
-              <input id="cli-email" class="form-control" type="email" formControlName="email"
-                [class.is-invalid]="f['email'].invalid && f['email'].touched">
+              <input id="cli-email" class="form-control" type="email" formControlName="email" autocomplete="email" maxlength="120"
+                [class.is-invalid]="f['email'].invalid && f['email'].touched"
+                [attr.aria-invalid]="f['email'].invalid && f['email'].touched"
+                [attr.aria-describedby]="f['email'].invalid && f['email'].touched ? 'cli-email-error' : null">
               @if (f['email'].invalid && f['email'].touched) {
-                <span class="form-error">Ingresa un correo electrónico válido.</span>
+                <span class="form-error" id="cli-email-error">Ingresa un correo electrónico válido.</span>
               }
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="cli-direccion">Dirección</label>
-              <input id="cli-direccion" class="form-control" formControlName="direccion">
+              <input id="cli-direccion" class="form-control" formControlName="direccion" autocomplete="street-address" maxlength="200"
+                [class.is-invalid]="f['direccion'].invalid && f['direccion'].touched"
+                [attr.aria-invalid]="f['direccion'].invalid && f['direccion'].touched"
+                [attr.aria-describedby]="f['direccion'].invalid && f['direccion'].touched ? 'cli-direccion-error' : null">
+              @if (f['direccion'].invalid && f['direccion'].touched) {
+                <span class="form-error" id="cli-direccion-error">Ingresa una dirección de hasta 200 caracteres.</span>
+              }
             </div>
           </div>
         </fieldset>

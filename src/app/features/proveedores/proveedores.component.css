@@ -89,8 +89,12 @@
 .supplier-table :is(th, td):last-child { padding-right: 24px; }
 .supplier-table th:first-child { width: 28%; }
 .supplier-table th:nth-child(2) { width: 25%; }
-.supplier-table th:nth-last-child(2) { width: 144px; }
+.supplier-table th:nth-last-child(2) { width: 132px; }
 .supplier-table th:last-child { width: 112px; }
+
+.supplier-pagination .pagination-btns {
+  flex-wrap: wrap;
+}
 
 .supplier-name {
   display: flex;
@@ -227,7 +231,7 @@
   margin: 0;
 }
 
-@container (max-width: 760px) {
+@container (max-width: 840px) {
   .supplier-table,
   .supplier-table tbody,
   .supplier-mobile-label {
@@ -240,6 +244,10 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .supplier-table thead .th-sort {
+    visibility: hidden;
   }
 
   .supplier-table tbody tr {

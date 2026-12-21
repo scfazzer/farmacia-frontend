@@ -256,27 +256,27 @@
           <div class="form-grid">
             <div class="form-group col-span-2">
               <label class="form-label" for="med-nombre">Nombre *</label>
-              <input id="med-nombre" class="form-control" formControlName="nombre" required cdkFocusInitial
+              <input id="med-nombre" class="form-control" formControlName="nombre" required maxlength="200" cdkFocusInitial
                 [class.is-invalid]="f['nombre'].invalid && f['nombre'].touched">
               @if (f['nombre'].invalid && f['nombre'].touched) {
-                <span class="form-error">Completa este campo.</span>
+                <span class="form-error">{{ f['nombre'].hasError('required') ? 'Ingresa el nombre del medicamento.' : 'Usa hasta 200 caracteres.' }}</span>
               }
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="med-principio">Principio activo *</label>
-              <input id="med-principio" class="form-control" formControlName="principioActivo" required
+              <input id="med-principio" class="form-control" formControlName="principioActivo" required maxlength="150"
                 [class.is-invalid]="f['principioActivo'].invalid && f['principioActivo'].touched">
               @if (f['principioActivo'].invalid && f['principioActivo'].touched) {
-                <span class="form-error">Completa este campo.</span>
+                <span class="form-error">{{ f['principioActivo'].hasError('required') ? 'Ingresa el principio activo.' : 'Usa hasta 150 caracteres.' }}</span>
               }
             </div>
             <div class="form-group">
               <label class="form-label" for="med-presentacion">Presentación</label>
-              <input id="med-presentacion" class="form-control" formControlName="presentacion">
+              <input id="med-presentacion" class="form-control" formControlName="presentacion" maxlength="100">
             </div>
             <div class="form-group">
               <label class="form-label" for="med-concentracion">Concentración</label>
-              <input id="med-concentracion" class="form-control" formControlName="concentracion">
+              <input id="med-concentracion" class="form-control" formControlName="concentracion" maxlength="50">
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="med-imagen">Enlace de la foto (opcional)</label>
@@ -325,23 +325,20 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="med-stock">Stock actual *</label>
-              <input id="med-stock" class="form-control" formControlName="stock" type="number" min="0" required
-                [class.is-invalid]="f['stock'].invalid && f['stock'].touched">
-              @if (f['stock'].invalid && f['stock'].touched) {
-                <span class="form-error">Ingresa un valor igual o superior a 0.</span>
-              }
+              <input id="med-stock" class="form-control" formControlName="stock" type="number" min="0" max="99999" step="1" required
+                [class.is-invalid]="f['stock'].invalid && f['stock'].touched"
+                [attr.aria-invalid]="f['stock'].invalid && f['stock'].touched">
             </div>
             <div class="form-group">
               <label class="form-label" for="med-stock-min">Stock mínimo</label>
-              <input id="med-stock-min" class="form-control" formControlName="stockMinimo" type="number" min="0"
-                [class.is-invalid]="f['stockMinimo'].invalid && f['stockMinimo'].touched">
-              @if (f['stockMinimo'].invalid && f['stockMinimo'].touched) {
-                <span class="form-error">Ingresa un valor igual o superior a 0.</span>
-              }
+              <input id="med-stock-min" class="form-control" formControlName="stockMinimo" type="number" min="0" max="99999" step="1"
+                [class.is-invalid]="f['stockMinimo'].invalid && f['stockMinimo'].touched"
+                [attr.aria-invalid]="f['stockMinimo'].invalid && f['stockMinimo'].touched">
             </div>
             <div class="form-group col-span-2">
               <label class="form-label" for="med-vencimiento">Fecha de vencimiento</label>
-              <input id="med-vencimiento" class="form-control" type="date" formControlName="fechaVencimiento">
+              <input id="med-vencimiento" class="form-control" type="date" formControlName="fechaVencimiento"
+                [min]="today" [attr.aria-invalid]="f['fechaVencimiento'].invalid && f['fechaVencimiento'].touched">
             </div>
           </div>
         </fieldset>
@@ -350,19 +347,15 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="med-precio-venta">Precio de venta (S/) *</label>
-              <input id="med-precio-venta" class="form-control" formControlName="precioVenta" type="number" min="0.01" step="0.01" required
-                [class.is-invalid]="f['precioVenta'].invalid && f['precioVenta'].touched">
-              @if (f['precioVenta'].invalid && f['precioVenta'].touched) {
-                <span class="form-error">Ingresa un valor igual o superior a 0.01.</span>
-              }
+              <input id="med-precio-venta" class="form-control" formControlName="precioVenta" type="number" min="0.01" max="99999.99" step="0.01" required
+                [class.is-invalid]="f['precioVenta'].invalid && f['precioVenta'].touched"
+                [attr.aria-invalid]="f['precioVenta'].invalid && f['precioVenta'].touched">
             </div>
             <div class="form-group">
               <label class="form-label" for="med-precio-compra">Precio de compra (S/)</label>
-              <input id="med-precio-compra" class="form-control" formControlName="precioCompra" type="number" min="0" step="0.01"
-                [class.is-invalid]="f['precioCompra'].invalid && f['precioCompra'].touched">
-              @if (f['precioCompra'].invalid && f['precioCompra'].touched) {
-                <span class="form-error">Ingresa un valor igual o superior a 0.01.</span>
-              }
+              <input id="med-precio-compra" class="form-control" formControlName="precioCompra" type="number" min="0" max="99999.99" step="0.01"
+                [class.is-invalid]="f['precioCompra'].invalid && f['precioCompra'].touched"
+                [attr.aria-invalid]="f['precioCompra'].invalid && f['precioCompra'].touched">
             </div>
           </div>
         </fieldset>

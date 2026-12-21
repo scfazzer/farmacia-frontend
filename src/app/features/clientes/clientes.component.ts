@@ -8,9 +8,16 @@ import { toast } from 'ngx-sonner';
 import { ClienteService, ClienteResponse } from '../../core/services/cliente.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
+import { cleanPersonName, cleanPhone, filterFormInput, PERSON_NAME_PATTERN, PHONE_MAX_LENGTH, PHONE_PATTERN } from '../../shared/contact-input';
 
 export type ClienteSortKey = 'nombre' | 'dni';
 type EstadoDirectorio = 'todos' | 'activos' | 'inactivos';
+
+const CLIENTE_INPUTS = {
+  nombre: (value: string) => cleanPersonName(value).slice(0, 150),
+  dni: (value: string) => value.replace(/\D/g, '').slice(0, 8),
+  telefono: cleanPhone,
+};
 
 @Component({
   selector: 'app-clientes',
@@ -71,10 +78,12 @@ export class ClientesComponent implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', Validators.required],
+      nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150),
+        Validators.pattern(PERSON_NAME_PATTERN)]],
       dni: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
-      telefono: [''], email: ['', Validators.email],
-      direccion: [''], fechaNacimiento: ['']
+      telefono: ['', [Validators.maxLength(PHONE_MAX_LENGTH), Validators.pattern(PHONE_PATTERN)]],
+      email: ['', [Validators.email, Validators.maxLength(120)]],
+      direccion: ['', Validators.maxLength(200)], fechaNacimiento: ['']
     });
     this.cargar();
   }
@@ -129,6 +138,11 @@ export class ClientesComponent implements OnInit {
   }
 
   onSearch(e: Event): void { this.searchQ.set((e.target as HTMLInputElement).value); this.filter(true); }
+
+  filterInput(field: keyof typeof CLIENTE_INPUTS, event: Event): void {
+    filterFormInput(event, this.f[field], CLIENTE_INPUTS[field]);
+  }
+
   openCreate(): void { this.editingId.set(null); this.form.reset(); this.error.set(''); this.showModal.set(true); }
   openEdit(c: ClienteResponse): void {
     this.editingId.set(c.id);
@@ -145,6 +159,10 @@ export class ClientesComponent implements OnInit {
 
   save(): void {
     if (this.saving()) return;
+    for (const field of ['nombre', 'telefono', 'email', 'direccion']) {
+      const control = this.f[field];
+      if (typeof control.value === 'string') control.setValue(control.value.trim());
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -164,7 +182,6 @@ export class ClientesComponent implements OnInit {
         this.saving.set(false);
         const msg = e?.error?.mensaje || 'Error al guardar cliente.';
         this.error.set(msg);
-        toast.error(msg);
       }
     });
   }

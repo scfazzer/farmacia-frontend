@@ -6,6 +6,7 @@ import { Eye, EyeOff, LucideAngularModule, Pencil, Plus, Search, ShieldCheck, X 
 import { toast } from 'ngx-sonner';
 import { UsuarioService, UsuarioResponse } from '../../core/services/usuario.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
+import { cleanPersonName, filterFormInput, PERSON_NAME_PATTERN } from '../../shared/contact-input';
 
 const accountCollator = new Intl.Collator('es', { sensitivity: 'base' });
 
@@ -69,7 +70,7 @@ export class UsuariosComponent implements OnInit {
     this.form = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/\S/)]],
       password: [''],
-      nombreCompleto: ['', [Validators.required, Validators.pattern(/\S/)]],
+      nombreCompleto: ['', [Validators.required, Validators.pattern(PERSON_NAME_PATTERN)]],
       rol: ['EMPLEADO', Validators.required]
     });
     this.cargar();
@@ -162,6 +163,10 @@ export class UsuariosComponent implements OnInit {
         toast.error(msg);
       }
     });
+  }
+
+  filtrarNombre(event: Event): void {
+    filterFormInput(event, this.f['nombreCompleto'], cleanPersonName);
   }
 
   requestStatusChange(user: UsuarioResponse): void {

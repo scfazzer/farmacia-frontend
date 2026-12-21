@@ -36,6 +36,9 @@ describe('UsuariosComponent', () => {
     component.openCreate();
     component.form.patchValue({ username: 'emp2', password: 'password1', nombreCompleto: 'Emp 2', rol: 'EMPLEADO' });
     component.save();
+    expect(svcMock.crear).not.toHaveBeenCalled();
+    component.form.patchValue({ nombreCompleto: 'María del Pilar' });
+    component.save();
     expect(svcMock.crear).toHaveBeenCalled();
 
     component.openEdit(component.items()[0]);

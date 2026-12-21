@@ -69,7 +69,7 @@ describe('MedicamentosComponent', () => {
     component.save();
     expect(medMock.crear).toHaveBeenCalled();
 
-    component.openEdit(MED);
+    component.openEdit({ ...MED, fechaVencimiento: component.today });
     component.save();
     expect(medMock.actualizar).toHaveBeenCalled();
 
@@ -86,6 +86,42 @@ describe('MedicamentosComponent', () => {
     component.confirmDelete(1);
     component.doDelete();
     expect(medMock.desactivar).toHaveBeenCalledWith(1);
+  });
+
+  it('rejects out-of-range quantities and unsupported number formats before saving', () => {
+    component.openCreate();
+    component.form.patchValue({ ...MED, nombre: '   ', stock: '100000', stockMinimo: '1.5',
+      precioVenta: '100000,00', precioCompra: '1e2' });
+
+    component.save();
+
+    expect(medMock.crear).not.toHaveBeenCalled();
+    for (const field of ['nombre', 'stock', 'stockMinimo', 'precioVenta', 'precioCompra']) {
+      expect(component.f[field].invalid).toBe(true);
+    }
+  });
+
+  it('saves stock and prices at the limit and defaults an empty minimum stock', () => {
+    component.openCreate();
+    component.form.patchValue({ ...MED, nombre: ' Vitamina B12 ', stock: 99999, stockMinimo: null,
+      fechaVencimiento: component.today, precioVenta: 99999.99, precioCompra: 0 });
+
+    component.save();
+
+    expect(medMock.crear).toHaveBeenCalledWith(expect.objectContaining({
+      nombre: 'Vitamina B12', stock: 99999, stockMinimo: 5, precioVenta: 99999.99, precioCompra: 0,
+      fechaVencimiento: component.today,
+    }));
+  });
+
+  it('blocks registration when the expiration date has passed', () => {
+    component.openCreate();
+    component.form.patchValue({ ...MED, fechaVencimiento: '2000-01-01' });
+
+    component.save();
+
+    expect(medMock.crear).not.toHaveBeenCalled();
+    expect(component.f['fechaVencimiento'].hasError('vencida')).toBe(true);
   });
 
   it('combines selected filters and preserves them when paginating', () => {

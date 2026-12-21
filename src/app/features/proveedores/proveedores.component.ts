@@ -7,8 +7,10 @@ import { toast } from 'ngx-sonner';
 import { ProveedorService, ProveedorResponse } from '../../core/services/proveedor.service';
 import { CatalogoCacheService } from '../../core/services/catalogo-cache.service';
 import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.component';
+import { cleanPhone, filterFormInput, PHONE_MAX_LENGTH, PHONE_PATTERN } from '../../shared/contact-input';
 
 const supplierCollator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+type SupplierSortKey = 'nombre' | 'ruc';
 
 function searchableText(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
@@ -43,6 +45,10 @@ export class ProveedoresComponent implements OnInit {
   searchTerm = signal('');
   statusFilter = signal('');
   sortOrder = signal('');
+  readonly sortKey = computed(() => this.sortOrder().split(':')[0]);
+  readonly sortDir = computed(() => this.sortOrder().endsWith(':desc') ? 'desc' : 'asc');
+  readonly pagina = signal(0);
+  readonly porPagina = 10;
   form!: FormGroup;
 
   readonly hasFilters = computed(() => !!(this.searchTerm().trim() || this.statusFilter()));
@@ -62,15 +68,26 @@ export class ProveedoresComponent implements OnInit {
     return matches.sort((a, b) => supplierCollator.compare(a[key], b[key]) * multiplier);
   });
 
+  readonly totalPaginas = computed(() => Math.ceil(this.sortedItems().length / this.porPagina));
+  readonly proveedoresVisibles = computed(() => {
+    const inicio = this.pagina() * this.porPagina;
+    return this.sortedItems().slice(inicio, inicio + this.porPagina);
+  });
+  readonly paginasVisibles = computed(() => {
+    const cantidad = Math.min(this.totalPaginas(), 5);
+    const inicio = Math.max(0, Math.min(this.pagina() - 2, this.totalPaginas() - cantidad));
+    return Array.from({ length: cantidad }, (_, i) => inicio + i);
+  });
+
   constructor(private svc: ProveedorService, private fb: FormBuilder) {}
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
+      nombre: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(150)]],
       ruc: ['', [Validators.required, Validators.pattern(/^\d{11}$/)]],
-      direccion: [''],
-      telefono: [''],
-      email: ['', Validators.email]
+      direccion: ['', Validators.maxLength(200)],
+      telefono: ['', [Validators.maxLength(PHONE_MAX_LENGTH), Validators.pattern(PHONE_PATTERN)]],
+      email: ['', [Validators.email, Validators.maxLength(120)]]
     });
     this.cargar();
   }
@@ -81,6 +98,7 @@ export class ProveedoresComponent implements OnInit {
     this.svc.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: suppliers => {
         this.items.set(suppliers);
+        this.irPagina(this.pagina());
         this.loading.set(false);
       },
       error: () => {
@@ -91,8 +109,31 @@ export class ProveedoresComponent implements OnInit {
   }
 
   clearFilters(): void {
-    this.searchTerm.set('');
-    this.statusFilter.set('');
+    this.cambiarBusqueda('');
+    this.cambiarEstadoFiltro('');
+  }
+
+  cambiarBusqueda(value: string): void {
+    this.searchTerm.set(value);
+    this.pagina.set(0);
+  }
+
+  cambiarEstadoFiltro(value: string): void {
+    this.statusFilter.set(value);
+    this.pagina.set(0);
+  }
+
+  cambiarOrden(value: string): void {
+    this.sortOrder.set(value);
+    this.pagina.set(0);
+  }
+
+  toggleSort(key: SupplierSortKey): void {
+    this.cambiarOrden(`${key}:${this.sortKey() === key && this.sortDir() === 'asc' ? 'desc' : 'asc'}`);
+  }
+
+  irPagina(pagina: number): void {
+    this.pagina.set(Math.max(0, Math.min(pagina, this.totalPaginas() - 1)));
   }
 
   openCreate(): void {
@@ -111,6 +152,11 @@ export class ProveedoresComponent implements OnInit {
 
   closeModal(): void {
     if (!this.saving()) this.showModal.set(false);
+  }
+
+  filtrarContacto(campo: 'ruc' | 'telefono', event: Event): void {
+    const clean = campo === 'telefono' ? cleanPhone : (value: string) => value.replace(/\D/g, '').slice(0, 11);
+    filterFormInput(event, this.f[campo], clean);
   }
 
   save(): void {
@@ -150,6 +196,7 @@ export class ProveedoresComponent implements OnInit {
     this.svc.cambiarEstado(supplier.id, active).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.items.update(items => items.map(item => item.id === supplier.id ? { ...item, activo: active } : item));
+        this.irPagina(this.pagina());
         this.changingId.set(null);
         this.cache.invalidarProveedores();
         toast.success(active ? 'Proveedor activado' : 'Proveedor desactivado');

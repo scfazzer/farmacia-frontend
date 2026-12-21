@@ -1,8 +1,8 @@
-import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CommonModule, formatDate } from '@angular/common';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { MedicamentoMiniaturaComponent } from '../../shared/components/medicamento-miniatura/medicamento-miniatura.component';
 import { Archive, CalendarClock, Download, FileText, LucideAngularModule, Package, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-angular';
@@ -17,6 +17,9 @@ import { NavIconComponent } from '../../shared/components/nav-icon/nav-icon.comp
 export type MedSortKey = 'nombre' | 'stock' | 'precioVenta' | 'fechaVencimiento';
 type VistaInventario = 'todos' | 'stock-bajo' | 'por-vencer';
 
+const STOCK_FORMAT = /^\d{1,5}$/;
+const PRICE_FORMAT = /^\d{1,5}(?:\.\d{1,2})?$/;
+
 @Component({
   selector: 'app-medicamentos',
   standalone: true,
@@ -25,6 +28,10 @@ type VistaInventario = 'todos' | 'stock-bajo' | 'por-vencer';
   styleUrls: ['./medicamentos.component.css']
 })
 export class MedicamentosComponent implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  get today(): string {
+    return formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+  }
   readonly Archive = Archive;
   readonly Download = Download;
   readonly FileText = FileText;
@@ -164,15 +171,18 @@ export class MedicamentosComponent implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', [Validators.required]],
-      principioActivo: ['', Validators.required],
-      presentacion: [''], concentracion: [''],
+      nombre: ['', [Validators.required, Validators.maxLength(200)]],
+      principioActivo: ['', [Validators.required, Validators.maxLength(150)]],
+      presentacion: ['', Validators.maxLength(100)],
+      concentracion: ['', Validators.maxLength(50)],
       imagenUrl: ['', [Validators.maxLength(2048), Validators.pattern(/^https:\/\/[^\s/@?#]+(?:[/?#][^\s]*)?$/i)]],
-      precioVenta: [null, [Validators.required, Validators.min(0.01)]],
-      precioCompra: [null, Validators.min(0)],
-      stock: [0, [Validators.required, Validators.min(0)]],
-      stockMinimo: [5, Validators.min(0)],
-      fechaVencimiento: [''], requiereReceta: [false],
+      precioVenta: [null, [Validators.required, Validators.min(0.01), Validators.pattern(PRICE_FORMAT)]],
+      precioCompra: [null, Validators.pattern(PRICE_FORMAT)],
+      stock: [0, [Validators.required, Validators.pattern(STOCK_FORMAT)]],
+      stockMinimo: [5, Validators.pattern(STOCK_FORMAT)],
+      fechaVencimiento: ['', (control: AbstractControl) => control.value && control.value < this.today
+        ? { vencida: true } : null],
+      requiereReceta: [false],
       categoriaId: [null, Validators.required],
       proveedorId: [null, Validators.required]
     });
@@ -324,13 +334,38 @@ export class MedicamentosComponent implements OnInit {
 
   save(): void {
     if (this.saving()) return;
+    this.error.set('');
+    const badInput = Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>(
+      'input[type="number"][formControlName], input[type="date"][formControlName]'
+    )).find(input => input.validity.badInput);
+    if (badInput) {
+      badInput.reportValidity();
+      return;
+    }
+    this.f['fechaVencimiento'].updateValueAndValidity();
+    for (const field of ['nombre', 'principioActivo', 'presentacion', 'concentracion', 'imagenUrl']) {
+      const control = this.f[field];
+      if (typeof control.value === 'string') control.setValue(control.value.trim());
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      const fields = this.host.nativeElement.querySelectorAll<HTMLElement>('[formControlName]');
+      const firstInvalid = Array.from(fields).find(field => this.f[field.getAttribute('formControlName')!]?.invalid);
+      firstInvalid?.focus();
+      if (firstInvalid instanceof HTMLInputElement && firstInvalid.type === 'number') firstInvalid.reportValidity();
+      if (this.f['fechaVencimiento'].hasError('vencida')) {
+        this.error.set('La fecha de vencimiento no puede ser en el pasado.');
+      }
       return;
     }
     this.saving.set(true);
     const isEdit = !!this.editingId();
-    const datos = { ...this.form.value, imagenUrl: this.form.value.imagenUrl ?? '' };
+    const value = this.form.value;
+    const datos = {
+      ...value,
+      imagenUrl: value.imagenUrl ?? '',
+      stockMinimo: value.stockMinimo ?? 5,
+    };
     const obs = isEdit ? this.svc.actualizar(this.editingId()!, datos) : this.svc.crear(datos);
     obs.subscribe({
       next: () => {
@@ -344,7 +379,6 @@ export class MedicamentosComponent implements OnInit {
         this.saving.set(false);
         const msg = e?.error?.mensaje || 'Error al guardar.';
         this.error.set(msg);
-        toast.error(msg);
       }
     });
   }

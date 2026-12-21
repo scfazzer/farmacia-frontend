@@ -410,7 +410,7 @@
           <span>Total a cobrar</span>
           <strong>S/ {{ totalCalculado() | number:'1.2-2' }}</strong>
         </div>
-        <button type="button" class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving()" aria-keyshortcuts="F2">
+        <button type="button" class="btn btn-primary" (click)="save()" [disabled]="form.invalid || saving() || faltaEfectivo()" aria-keyshortcuts="F2">
           @if (saving()) { <span class="spinner spinner-sm" aria-hidden="true"></span> }
           {{ saving() ? 'Registrando…' : 'Registrar venta' }}
         </button>

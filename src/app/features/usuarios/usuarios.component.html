@@ -151,11 +151,12 @@
             <div class="form-group col-span-2">
               <label class="form-label" for="usr-nombre">Nombre completo *</label>
               <input id="usr-nombre" class="form-control" formControlName="nombreCompleto" required cdkFocusInitial
+                (input)="filtrarNombre($event)" (compositionend)="filtrarNombre($event)"
                 [class.is-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched"
                 [attr.aria-invalid]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched ? 'true' : null"
                 [attr.aria-describedby]="f['nombreCompleto'].invalid && f['nombreCompleto'].touched ? 'usr-nombre-error' : null">
               @if (f['nombreCompleto'].invalid && f['nombreCompleto'].touched) {
-                <span class="form-error" id="usr-nombre-error">Ingresa el nombre completo.</span>
+                <span class="form-error" id="usr-nombre-error">Ingresa un nombre completo sin números.</span>
               }
             </div>
             <div class="form-group">
