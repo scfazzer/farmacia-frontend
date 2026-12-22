@@ -64,6 +64,8 @@ describe('DashboardComponent', () => {
   it('groups completed sales by day and by weekday and time of sale', () => {
     jest.useFakeTimers().setSystemTime(new Date(2026, 11, 20, 12));
     try {
+      // Invalidar la proyección calculada en el render inicial con la fecha real.
+      component.data.update(datos => datos && { ...datos });
       component.ventas.set([venta(1, 19, 25), venta(2, 20, 12.5), venta(3, 20, 8, 'ANULADA'), venta(4, 13, 50)]);
 
       const horario = component.ventasPorHorario();
